@@ -1,0 +1,27 @@
+{
+  "name": "stych-and-co",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:storefront": "pnpm --filter @stychco/storefront dev",
+    "dev:admin": "pnpm --filter @stychco/admin dev",
+    "dev:api": "pnpm --filter @stychco/api dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint && eslint scripts",
+    "typecheck": "turbo run typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "clean": "turbo run clean && node scripts/clean.mjs"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "prettier": "^3.6.0",
+    "eslint": "^10.0.0",
+    "@stychco/eslint-config": "workspace:*"
+  }
+}

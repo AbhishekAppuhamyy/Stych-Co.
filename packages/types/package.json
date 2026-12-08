@@ -1,0 +1,20 @@
+{
+  "name": "@stychco/types",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "eslint": "^10.0.0",
+    "@stychco/tsconfig": "workspace:*"
+  }
+}

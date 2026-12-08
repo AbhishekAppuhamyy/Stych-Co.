@@ -1,0 +1,17 @@
+node_modules/
+.security-reports/
+.next/
+dist/
+build/
+coverage/
+.turbo/
+.cache/
+*.log
+*.tsbuildinfo
+.env*
+!.env.example
+.DS_Store
+Thumbs.db
+next-env.d.ts
+pnpm-lock.yaml
+assets/
