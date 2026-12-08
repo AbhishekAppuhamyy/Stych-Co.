@@ -1,0 +1,42 @@
+rules:
+  - id: unsafe-evaluation
+    languages: [javascript, typescript]
+    message: Review dynamic code execution.
+    severity: ERROR
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: raw-html
+    languages: [javascript, typescript]
+    message: Keep untrusted content in text nodes.
+    severity: ERROR
+    pattern-either:
+      - pattern: $E.innerHTML = $X
+      - pattern: $E.insertAdjacentHTML(...)
+      - pattern: <$T dangerouslySetInnerHTML={...} ... />
+  - id: environment-serialization
+    languages: [javascript, typescript]
+    message: Select public fields explicitly.
+    severity: ERROR
+    pattern-either:
+      - pattern: $R.json(process.env)
+      - pattern: JSON.stringify(process.env)
+  - id: browser-storage-write
+    languages: [javascript, typescript]
+    message: Review persistence and classification before introducing browser storage.
+    severity: WARNING
+    pattern-either:
+      - pattern: localStorage.setItem(...)
+      - pattern: sessionStorage.setItem(...)
+  - id: shell-execution
+    languages: [javascript, typescript]
+    message: Use fixed executables and argument arrays.
+    severity: ERROR
+    pattern-either:
+      - pattern: $P.execSync(...)
+      - pattern: $P.spawn(..., {shell:true, ...})
+  - id: weakened-tls
+    languages: [javascript, typescript]
+    message: Preserve certificate validation.
+    severity: ERROR
+    pattern: '({..., rejectUnauthorized: false, ...})'

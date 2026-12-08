@@ -1,0 +1,6 @@
+title = "stych&co working-tree scan"
+[extend]
+useDefault = true
+[[allowlists]]
+description = "Generated dependencies, internal build caches and restricted scanner outputs; browser bundles and public assets remain in scope."
+paths = ['''(^|[\\/])(node_modules|\.git|\.security-reports)([\\/]|$)''', '''[\\/]\.next[\\/](cache|dev)[\\/]''']
