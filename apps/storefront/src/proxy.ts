@@ -8,13 +8,16 @@ export function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ''}`,
     development ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}'`,
-    "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
   ].join('; ');
   const headers = new Headers(request.headers);
-  headers.set('Content-Security-Policy',policy);
-  const response = NextResponse.next({request:{headers}});
-  response.headers.set('Content-Security-Policy',policy);
-  response.headers.set('Cache-Control','private, no-store');
+  headers.set('Content-Security-Policy', policy);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set('Content-Security-Policy', policy);
+  response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }
-export const config = {matcher:['/((?!_next/static|_next/image|favicon.ico).*)']};
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] };

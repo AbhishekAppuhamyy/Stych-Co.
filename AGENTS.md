@@ -1,5 +1,7 @@
 # stych&co engineering instructions
 
+For Parts 01–24 and maintenance, read [the security policy](docs/security/security-policy.md), the [risk register](docs/security/risk-register.md) and previous audits before editing. Identify affected trust boundaries and risks, review changed and dependent first-party code, protect sensitive data and implement controls with each feature. Add negative and regression tests, run the applicable gates, update the threat model and ASVS matrix, and publish a sanitized part-specific report locally. Record blocked, unverified and deferred checks. Resolve release blockers or obtain explicit time-limited human mitigation where policy permits. Never bypass a failed gate or claim complete security. Stop at the assigned part.
+
 Implement only the assigned part of the [24-part roadmap](docs/development/roadmap.md). Inspect the working tree, versions and existing instructions before editing. Preserve user changes and Git history. Never automatically stage, commit, push, stash or reset. The developer handles publication and repository management.
 
 Keep the pnpm workspace and single root lockfile. Use the [approved stack](docs/architecture/technology-stack.md) and install dependencies only when required by the current part. Keep TypeScript strict. Use browser module resolution for frontends and Node ESM imports for the API. Declare dependencies in the consuming package and reference internal packages with the workspace protocol.

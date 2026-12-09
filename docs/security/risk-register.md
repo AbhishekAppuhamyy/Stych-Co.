@@ -1,0 +1,12 @@
+# Risk register
+
+| ID  | Remaining exposure                                                                                    | Owner             | Target and disposition                                                                                                                          |
+| --- | ----------------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| R01 | Hosting can omit admin frame protection or expose private Next build files                            | Deployment owner  | Part 24, before the first public environment. Verify served files, HSTS, CSP and cache headers on each real origin.                             |
+| R02 | Per-process limits cannot enforce a fleet-wide budget                                                 | API owner         | Before extra replicas or forwarding proxies. Test trusted hops, shared limits and failure behavior.                                             |
+| R03 | Publisher signing metadata does not prove build provenance; license terms may apply on redistribution | Dependency owner  | Each dependency change and before distributing binaries. Verify provenance where available and retain notices, including sharp/libvips.         |
+| R04 | A narrow SAST ruleset and secret detectors can miss issues                                            | Security reviewer | Every change. Review source and extend tests when flows appear. Independent review before commercial launch.                                    |
+| R05 | Operational alerts, restore capability and staff access review require deployed systems               | Operations owner  | Demonstrate in staging before Part 24. Scheduled review cadence is documented.                                                                  |
+| R06 | Generated framework secrets require private handling even in an ignored directory                     | Build owner       | Review Gitleaks classification on every Next upgrade and by 2027-01-08. Verify values absent from client outputs and keep build caches private. |
+
+Owners are responsibilities to assign to individuals before release. Any acceptance of a high finding requires explicit authorization, compensating controls, expiry and an evidence link.

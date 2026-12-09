@@ -8,6 +8,7 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, nex
   const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
   const clientError =
     typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500;
+  if (!clientError) console.error('Unexpected API request error');
   res.status(clientError ? status : 500).json({
     success: false,
     error: clientError

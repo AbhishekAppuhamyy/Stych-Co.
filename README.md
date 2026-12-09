@@ -27,6 +27,8 @@ The defaults work with no environment files. To customize, copy each app's `.env
 
 ## Build and quality checks
 
+For a security review, build the applications and run `pnpm security:check` with the [audit tools](scripts/security/README.md) available on PATH. The [security index](docs/security/README.md) links the current audit, threat model and verification matrix.
+
 ```sh
 pnpm list -r --depth 0
 pnpm format:check

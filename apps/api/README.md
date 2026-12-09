@@ -1,6 +1,6 @@
 # Central REST API
 
-Run `pnpm dev:api` from the root. Node loads the optional local `.env` and watches TypeScript via tsx. Defaults match `.env.example`. HOST accepts an IP address or localhost. PORT is an integer from 1 to 65535. Allowed web origins must be exact HTTP(S) origins without a trailing slash. NODE_ENV accepts development, test or production.
+Run `pnpm dev:api` from the root. Node loads the optional local `.env` and watches TypeScript via tsx. Development and test defaults match `.env.example`. HOST accepts an IP address or localhost. PORT is an integer from 1 to 65535. Set NODE_ENV explicitly for staging or production and supply both frontend URLs as exact HTTPS origins without a trailing slash. See the [route limits and response policy](../../docs/security/api-security.md).
 
 | GET path       | Response data                                |
 | -------------- | -------------------------------------------- |

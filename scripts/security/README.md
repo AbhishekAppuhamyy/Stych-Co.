@@ -1,0 +1,9 @@
+# Security verification
+
+Use Node 24, the pinned pnpm, Git, Gitleaks 8.30.1, OSV-Scanner 2.7.1 and Semgrep CE 1.188.0 on PATH. Install scanners from verified publisher distributions. On Windows, add the directory containing each executable (including the Semgrep virtual environment's Scripts directory) in the current shell. On Unix, use the corresponding bin directories. The tools are development utilities outside the application dependency graph.
+
+Run a frozen install and production build, then `pnpm security:check`. Individual scripts are listed in package.json. An unavailable executable, incomplete scan or finding exits nonzero. Dependency scanning fetches public advisories, then matches the OSV database locally. Semgrep uses the checked-in rules with metrics disabled. Gitleaks scans reachable Git history and the working directory separately. Secrets in generated Next server manifests receive a path-, rule- and field-limited classification. The config gate compares actual key bytes to public artifacts and checks tracking. Keep both checks enabled.
+
+The SBOM includes all lockfile dependencies and optional platform packages. Run `pnpm licenses list --json` for installed-platform license information. Raw scanner JSON and SBOM belong in ignored `.security-reports/`. Restrict access to the workspace and avoid sharing reports. Git ignore controls tracking, not operating-system permissions.
+
+For a private-bundle regression, supply the synthetic value `STYCH_PRIVATE_BUILD_CANARY_01` in an unprefixed environment variable to a fresh build and run the configuration check. Do this in an isolated build environment. The API tests bind an ephemeral loopback port and use synthetic data. Future dynamic, container, infrastructure and release gates must be implemented as their targets appear.
