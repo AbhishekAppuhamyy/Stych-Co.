@@ -106,3 +106,18 @@ test('invalid environment fails and valid deployed configuration loads', () => {
     assert.equal(result.status === 0, valid);
   }
 });
+test('occupied port fails without announcing readiness', async () => {
+  const result = spawnSync(process.execPath, ['apps/api/dist/server.js'], {
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      HOST: '127.0.0.1',
+      PORT: String(server.address().port),
+    },
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  assert.equal(result.status, 1);
+  assert.doesNotMatch(result.stdout, /API listening/);
+  assert.match(result.stderr, /API listener failed/);
+});
