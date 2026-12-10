@@ -13,21 +13,21 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-| Application                   | Development address                 | Independent startup   |
-| ----------------------------- | ----------------------------------- | --------------------- |
-| Next.js App Router storefront | http://localhost:3000               | `pnpm dev:storefront` |
-| Vite + React administration   | http://localhost:5173               | `pnpm dev:admin`      |
-| Express REST API              | http://localhost:5000/api/v1/status | `pnpm dev:api`        |
+| Application                   | Development address                 | Independent startup |
+| ----------------------------- | ----------------------------------- | ------------------- |
+| Next.js App Router storefront | http://localhost:3000               | `pnpm dev:frontend` |
+| Vite + React administration   | http://localhost:5173               | `pnpm dev:admin`    |
+| Express REST API              | http://localhost:5000/api/v1/status | `pnpm dev:backend`  |
 
 The defaults work with no environment files. To customize, copy each app's `.env.example` to `.env` beside it and restart. The frontend examples point to the API's `/api/v1` prefix. Next.js exposes `NEXT_PUBLIC_*` and Vite exposes `VITE_*` to browsers. Keep secrets in server-side configuration. Open the frontend using the configured origin, including the hostname and port.
 
 ## Workspace
 
-`apps/` holds the three applications. `packages/` holds shared response types, compiler and lint settings, and entry points reserved for validation and the API client. `assets/` organizes creative sources, `infrastructure/` reserves the deployment boundary, `scripts/` contains the generated-artifact cleaner, and `docs/` records decisions and the phased plan. Both interfaces use Tailwind CSS. Turbo orchestrates pnpm workspace scripts.
+`frontend/`, `admin/` and `backend/` hold the three applications. `shared/` holds shared response types, compiler and lint settings, and entry points reserved for validation and the API client. `assets/` organizes creative sources, `infrastructure/` reserves the deployment boundary, `scripts/` contains the generated-artifact cleaner, and `docs/` records decisions and the phased plan. Both interfaces use Tailwind CSS. Turbo orchestrates pnpm workspace scripts.
 
 ## Build and quality checks
 
-For a security review, build the applications and run `pnpm security:check` with the [audit tools](scripts/security/README.md) available on PATH. The [security index](docs/security/README.md) links the current audit, threat model and verification matrix.
+For a security review, build the applications and run `pnpm security:check` with the [audit tools](security/README.md) available on PATH. The [security index](docs/security/README.md) links the current audit, threat model and verification matrix.
 
 ```sh
 pnpm list -r --depth 0

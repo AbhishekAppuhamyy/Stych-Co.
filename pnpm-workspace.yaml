@@ -1,6 +1,11 @@
 packages:
-  - 'apps/*'
-  - 'packages/*'
+  - 'frontend'
+  - 'backend'
+  - 'admin'
+  - 'shared/types'
+  - 'shared/validation'
+  - 'shared/api-client'
+  - 'shared/config/*'
 strictPeerDependencies: true
 allowBuilds:
   esbuild: true

@@ -1,8 +1,8 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "globalDependencies": [
-    "packages/tsconfig/*.json",
-    "packages/eslint-config/*.mjs",
+    "shared/config/typescript/*.json",
+    "shared/config/eslint/*.mjs",
     "eslint.config.mjs"
   ],
   "tasks": {

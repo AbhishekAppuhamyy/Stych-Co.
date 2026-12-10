@@ -6,7 +6,7 @@ Audit and enforce strict application boundaries.
 
 ### Storefront
 
-`apps/storefront` may contain:
+`frontend` may contain:
 
 - Customer interfaces.
 - Public content.
@@ -28,7 +28,7 @@ It must not contain:
 
 ### Admin dashboard
 
-`apps/admin` must not contain:
+`admin` must not contain:
 
 - Database credentials.
 - Private payment credentials.
@@ -43,7 +43,7 @@ All administrative actions require backend authorization.
 
 ### Backend API
 
-`apps/api` is the authoritative security boundary for:
+`backend` is the authoritative security boundary for:
 
 - Authentication.
 - Authorization.

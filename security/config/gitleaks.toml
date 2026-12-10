@@ -1,0 +1,14 @@
+title = "stych&co working-tree scan"
+[extend]
+useDefault = true
+[[allowlists]]
+description = "Generated dependencies, internal build caches and restricted scanner outputs; browser bundles and public assets remain in scope."
+paths = ['''(^|[\\/])(node_modules|\.git|\.security-reports)([\\/]|$)''', '''[\\/]\.next[\\/](cache|dev)[\\/]''']
+
+[[allowlists]]
+description = "Expected generated Next keys in private server manifests only. Browser-output comparison in security:config; security owner reviews on Next upgrades and by 2027-01-08."
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^frontend[\\/]\.next[\\/](server[\\/](server-reference-manifest|preview-props)|prerender-manifest)\.json$''']
+regexTarget = "match"
+regexes = ['''(?i)^"?(encryptionKey|previewModeSigningKey|previewModeEncryptionKey)"?\s*:''']

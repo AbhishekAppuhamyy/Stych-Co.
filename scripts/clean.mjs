@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 const root = await realpath(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const targets = new Map([
   [root, ['.turbo']],
-  [join(root, 'apps', 'storefront'), ['.next', '.turbo', 'tsconfig.tsbuildinfo']],
-  [join(root, 'apps', 'admin'), ['dist', '.turbo']],
-  [join(root, 'apps', 'api'), ['dist', '.turbo']],
+  [join(root, 'frontend'), ['.next', '.turbo', 'tsconfig.tsbuildinfo']],
+  [join(root, 'admin'), ['dist', '.turbo']],
+  [join(root, 'backend'), ['dist', '.turbo']],
 ]);
 const cwd = await realpath(process.cwd());
 const artifacts = targets.get(cwd);

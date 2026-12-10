@@ -10,7 +10,7 @@ importers:
     devDependencies:
       '@stychco/eslint-config':
         specifier: workspace:*
-        version: link:packages/eslint-config
+        version: link:shared/config/eslint
       eslint:
         specifier: ^10.0.0
         version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -21,7 +21,7 @@ importers:
         specifier: ^2.5.0
         version: 2.11.14
 
-  apps/admin:
+  admin:
     dependencies:
       react:
         specifier: ^19.2.0
@@ -32,7 +32,7 @@ importers:
     devDependencies:
       '@stychco/tsconfig':
         specifier: workspace:*
-        version: link:../../packages/tsconfig
+        version: link:../shared/config/typescript
       '@tailwindcss/vite':
         specifier: ^4.1.0
         version: 4.3.5(vite@7.3.8(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15))
@@ -61,7 +61,7 @@ importers:
         specifier: ~7.3.8
         version: 7.3.8(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)
 
-  apps/api:
+  backend:
     dependencies:
       cors:
         specifier: ^2.8.5
@@ -78,10 +78,10 @@ importers:
     devDependencies:
       '@stychco/tsconfig':
         specifier: workspace:*
-        version: link:../../packages/tsconfig
+        version: link:../shared/config/typescript
       '@stychco/types':
         specifier: workspace:*
-        version: link:../../packages/types
+        version: link:../shared/types
       '@types/cors':
         specifier: ^2.8.19
         version: 2.8.19
@@ -101,7 +101,7 @@ importers:
         specifier: ~5.9.3
         version: 5.9.3
 
-  apps/storefront:
+  frontend:
     dependencies:
       next:
         specifier: ~16.5.1
@@ -118,7 +118,7 @@ importers:
         version: 16.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
       '@stychco/tsconfig':
         specifier: workspace:*
-        version: link:../../packages/tsconfig
+        version: link:../shared/config/typescript
       '@tailwindcss/postcss':
         specifier: ^4.1.0
         version: 4.3.5
@@ -144,11 +144,11 @@ importers:
         specifier: ~5.9.3
         version: 5.9.3
 
-  packages/api-client:
+  shared/api-client:
     devDependencies:
       '@stychco/tsconfig':
         specifier: workspace:*
-        version: link:../tsconfig
+        version: link:../config/typescript
       eslint:
         specifier: ^10.0.0
         version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -156,7 +156,7 @@ importers:
         specifier: ~5.9.3
         version: 5.9.3
 
-  packages/eslint-config:
+  shared/config/eslint:
     dependencies:
       '@eslint/js':
         specifier: ^10.0.0
@@ -174,13 +174,13 @@ importers:
         specifier: ^8.48.0
         version: 8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
 
-  packages/tsconfig: {}
+  shared/config/typescript: {}
 
-  packages/types:
+  shared/types:
     devDependencies:
       '@stychco/tsconfig':
         specifier: workspace:*
-        version: link:../tsconfig
+        version: link:../config/typescript
       eslint:
         specifier: ^10.0.0
         version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -188,11 +188,11 @@ importers:
         specifier: ~5.9.3
         version: 5.9.3
 
-  packages/validation:
+  shared/validation:
     devDependencies:
       '@stychco/tsconfig':
         specifier: workspace:*
-        version: link:../tsconfig
+        version: link:../config/typescript
       eslint:
         specifier: ^10.0.0
         version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)

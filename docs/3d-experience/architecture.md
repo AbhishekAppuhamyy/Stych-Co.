@@ -1,6 +1,6 @@
 # Storefront experience architecture
 
-Parts 13–15 will add an optional cinematic experience under `apps/storefront/src/experience/`. Keep the route's headings, navigation and product information in accessible HTML. Lazy-load the experience after useful HTML is available. Ordinary shopping and checkout routes must render independently of the canvas. The campaign story and final identity remain design decisions.
+Parts 13–15 will add an optional cinematic experience under `frontend/src/three/`. Keep the route's headings, navigation and product information in accessible HTML. Lazy-load the experience after useful HTML is available. Ordinary shopping and checkout routes must render independently of the canvas. The campaign story and final identity remain design decisions.
 
 | Planned directory | Responsibility                                                                                           |
 | ----------------- | -------------------------------------------------------------------------------------------------------- |
