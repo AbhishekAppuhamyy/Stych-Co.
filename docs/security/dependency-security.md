@@ -1,40 +1,16 @@
-# dependency security
+# Dependency Security Policy
 
-Engineering requirements for each applicable part. Current evidence and exceptions are recorded in the [Part 01 audit](audits/part-01-security-audit.md).
+## Controls Implemented in Part 01
 
-Review all direct and transitive dependencies.
+1. **Single Root Lockfile**: `pnpm-lock.yaml` at repository root; nested npm/Yarn/pnpm lockfiles are forbidden and checked by `architecture-check.mjs`.
+2. **Lifecycle Script Allowlist**: pnpm 11 blocks arbitrary dependency install scripts by default; `pnpm-workspace.yaml` explicitly permits only `esbuild: true` (`allowBuilds`).
+3. **Engine Enforcement**: `.npmrc` sets `engine-strict=true` with Node.js `>=22.12.0` and pnpm `>=10.0.0`.
+4. **Dual Vulnerability Scanning**: `pnpm security:deps` runs both `pnpm audit --audit-level=moderate` and `osv-scanner scan source --lockfile pnpm-lock.yaml`.
+5. **CycloneDX SBOM**: `pnpm security:sbom` generates `sbom/cyclonedx-sbom.json` (CycloneDX 1.6 JSON) for software supply-chain transparency.
+6. **Minimal Scope Discipline**: Future dependencies (Prisma, Three.js, GSAP, PayHere, Redis, auth libraries) are excluded until their assigned implementation parts.
 
-Use:
+## Remediation Policy
 
-- pnpm audit.
-- OSV-Scanner or an equivalent vulnerability scanner.
-- Appropriate GitHub dependency security tools when available.
-- Trivy when container or infrastructure scanning becomes applicable.
-- A CycloneDX-compatible SBOM generator.
-
-Requirements:
-
-- Use supported stable dependency versions.
-- Maintain one reproducible root lockfile.
-- Review dependency publishers and package provenance where available.
-- Avoid suspicious or unnecessary packages.
-- Detect abandoned dependencies.
-- Review install and post-install scripts.
-- Restrict dependency build-script permissions where supported.
-- Avoid untrusted package registries.
-- Detect vulnerable transitive dependencies.
-- Review licenses.
-- Detect unnecessary duplicate dependencies.
-- Monitor Node.js runtime security advisories.
-- Monitor Next.js and React security advisories.
-- Review package manager security advisories.
-- Maintain a software bill of materials.
-- Pin CI actions to reviewed immutable commit identifiers.
-
-Never blindly run forced dependency upgrades or automatic audit fixes that introduce breaking changes.
-
-Investigate security advisories, affected versions, exploitability and available mitigations.
-
-Security fixes must be followed by regression tests.
-
-Record scanner version, vulnerability database freshness and actual scan scope.
+- **Critical / High vulnerabilities**: Release-blocking; remediate via patched versions before advancing.
+- **Medium / Low vulnerabilities**: Assess exploitability and document remediation timeline or justified deferral in `risk-register.md`.
+- Never blindly run unreviewed remote install scripts or perform unverified breaking upgrades.

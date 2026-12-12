@@ -1,9 +1,36 @@
-# Development standards
+# Development Standards
 
-Use UTF-8, LF, two-space indentation and the root Prettier settings. Keep framework-specific compiler settings local. Inspect peer requirements and regenerate the root lockfile with pnpm whenever dependencies change. Use a frozen installation for validation.
+## Naming Conventions
 
-Use loopback binding for local development. Keep real environment files private and examples safe to publish. Keep the API response envelope consistent and test malformed, oversized and unknown requests. Update the phase report with observed responses and build results.
+- **Public brand name**: `stych&co`
+- **Root repository name**: `stych-and-co`
+- **Workspace packages**: `@stychco/web`, `@stychco/api`, `@stychco/admin`, `@stychco/shared`
+- **Directories**: lowercase (`apps/web`, `apps/api`, `apps/admin`, `packages/shared`)
+- **React components**: `PascalCase` (e.g., `ProductCard.tsx`)
+- **Functions and variables**: `camelCase`
+- **Backend files**: layered suffixes (`product.routes.ts`, `product.controller.ts`, `product.service.ts`, `product.repository.ts`)
 
-Preserve editable creative sources in restricted, backed-up object storage. Record source, owner, license, revision and export settings. Review optimized exports before placing small assets in storefront public directories; deliver large models, textures and video using versioned CDN URLs. Raw asset directories ignore binaries by default. Use Git LFS only after agreeing on hosting and retention.
+## Code Quality & Tooling
 
-Review changes manually. The clean script accepts known workspace locations and fixed generated paths. Stop active servers before cleaning.
+- Strict TypeScript across all packages (`strict: true`, `noImplicitAny: true`, `noUncheckedIndexedAccess: true`).
+- ESLint flat configuration (`eslint.config.mjs`) per workspace package.
+- Prettier formatting enforced via `pnpm format:check`.
+- Single root `pnpm-lock.yaml`; nested npm/Yarn/pnpm lockfiles are prohibited.
+- Cross-platform scripts (Windows, Linux, macOS) using Node.js scripts rather than OS-specific shell assumptions.
+
+## Git Workflow Rules
+
+- Coding agents NEVER run `git add`, `git commit`, `git push`, `git reset`, `git stash`, or `git mv`.
+- All changes remain unstaged in the working tree for manual developer review, staging, committing, and pushing.
+
+## Verification Gate (Every Part)
+
+1. `pnpm install --frozen-lockfile`
+2. `pnpm format:check`
+3. `pnpm lint`
+4. `pnpm typecheck`
+5. `pnpm test`
+6. `pnpm build`
+7. `pnpm security:check` (and individual security sub-commands)
+8. Runtime verification of affected applications
+9. Implementation report (`docs/development/reports/part-XX-report.md`) and security audit report (`docs/security/audits/part-XX-security-audit.md`)

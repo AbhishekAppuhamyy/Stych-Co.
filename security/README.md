@@ -1,9 +1,18 @@
-# Security verification
+# Centralized Security Tooling
 
-Use Node 24, the pinned pnpm, Git, Gitleaks 8.30.1, OSV-Scanner 2.7.1 and Semgrep CE 1.188.0 on PATH. Install scanners from verified publisher distributions. On Windows, add the directory containing each executable (including the Semgrep virtual environment's Scripts directory) in the current shell. On Unix, use the corresponding bin directories. The tools are development utilities outside the application dependency graph.
+This directory holds first-party security scanner configurations, automation scripts, and repository-level security tests for **stych&co**.
 
-Run a frozen install and production build, then `pnpm security:check`. Individual scripts are listed in package.json. An unavailable executable, incomplete scan or finding exits nonzero. Dependency scanning fetches public advisories, then matches the OSV database locally. Semgrep uses the checked-in rules with metrics disabled. Gitleaks scans reachable Git history and the working directory separately. Secrets in generated Next server manifests receive a path-, rule- and field-limited classification. The config gate compares actual key bytes to public artifacts and checks tracking. Keep both checks enabled.
+## Commands (run from repository root)
 
-The SBOM includes all lockfile dependencies and optional platform packages. Run `pnpm licenses list --json` for installed-platform license information. Raw scanner JSON and SBOM belong in ignored `.security-reports/`. Restrict access to the workspace and avoid sharing reports. Git ignore controls tracking, not operating-system permissions.
+- `pnpm security:check` — Runs the full security verification suite and prints a status summary.
+- `pnpm security:architecture` — Verifies monorepo trust boundaries, import isolation, env hygiene, and public asset safety.
+- `pnpm security:secrets` — Runs Gitleaks secret scanning with `--redact` across working-tree files and Git history.
+- `pnpm security:deps` — Runs `pnpm audit` and `osv-scanner` against `pnpm-lock.yaml`.
+- `pnpm security:sast` — Runs Semgrep (`security/config/semgrep/foundation.yml`); exits with code `2` (`BLOCKED`) if `semgrep` is unavailable.
+- `pnpm security:bundle` — Inspects production frontend builds (`apps/web/.next`, `apps/admin/dist`, `packages/shared/dist`) for source-map exposure and backend leakage.
+- `pnpm security:sbom` — Generates a CycloneDX SBOM to `sbom/cyclonedx-sbom.json` (gitignored).
+- `pnpm security:tests` — Runs repository security tests under `security/tests/`.
 
-For a private-bundle regression, supply the synthetic value `STYCH_PRIVATE_BUILD_CANARY_01` in an unprefixed environment variable to a fresh build and run the configuration check. Do this in an isolated build environment. The API tests bind an ephemeral loopback port and use synthetic data. Future dynamic, container, infrastructure and release gates must be implemented as their targets appear.
+## Storage Rules
+
+Raw security reports and generated SBOMs are written to `security/reports/` and `sbom/`, which are excluded from Git and never placed inside public frontend directories.

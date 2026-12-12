@@ -1,8 +1,0 @@
-{
-  "extends": "@stychco/tsconfig/base.json",
-  "compilerOptions": {
-    "module": "NodeNext",
-    "noEmit": true
-  },
-  "include": ["src"]
-}

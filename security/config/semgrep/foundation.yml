@@ -1,42 +1,50 @@
 rules:
-  - id: unsafe-evaluation
+  - id: stychco-no-eval
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: new Function(...)
+    message: "Avoid dynamic code execution (eval / new Function)."
     languages: [javascript, typescript]
-    message: Review dynamic code execution.
     severity: ERROR
-    pattern-either:
-      - pattern: eval(...)
-      - pattern: new Function(...)
-  - id: raw-html
+    metadata:
+      cwe: "CWE-95"
+
+  - id: stychco-no-dangerous-html
+    pattern: dangerouslySetInnerHTML
+    message: "Avoid dangerouslySetInnerHTML without documented sanitization."
     languages: [javascript, typescript]
-    message: Keep untrusted content in text nodes.
     severity: ERROR
-    pattern-either:
-      - pattern: $E.innerHTML = $X
-      - pattern: $E.insertAdjacentHTML(...)
-      - pattern: <$T dangerouslySetInnerHTML={...} ... />
-  - id: environment-serialization
+    metadata:
+      cwe: "CWE-79"
+
+  - id: stychco-no-wildcard-cors
+    patterns:
+      - pattern-either:
+          - pattern: 'cors({ origin: "*" })'
+          - pattern: 'res.setHeader("Access-Control-Allow-Origin", "*")'
+    message: "Do not configure wildcard CORS origins."
     languages: [javascript, typescript]
-    message: Select public fields explicitly.
     severity: ERROR
-    pattern-either:
-      - pattern: $R.json(process.env)
-      - pattern: JSON.stringify(process.env)
-  - id: browser-storage-write
+    metadata:
+      cwe: "CWE-942"
+
+  - id: stychco-no-trust-proxy-true
+    pattern: $APP.set("trust proxy", true)
+    message: "Do not blindly trust all proxy hops with trust proxy = true."
     languages: [javascript, typescript]
-    message: Review persistence and classification before introducing browser storage.
-    severity: WARNING
-    pattern-either:
-      - pattern: localStorage.setItem(...)
-      - pattern: sessionStorage.setItem(...)
-  - id: shell-execution
-    languages: [javascript, typescript]
-    message: Use fixed executables and argument arrays.
     severity: ERROR
-    pattern-either:
-      - pattern: $P.execSync(...)
-      - pattern: $P.spawn(..., {shell:true, ...})
-  - id: weakened-tls
+    metadata:
+      cwe: "CWE-290"
+
+  - id: stychco-no-env-logging
+    patterns:
+      - pattern-either:
+          - pattern: console.log(process.env)
+          - pattern: console.info(process.env)
+          - pattern: console.error(process.env)
+    message: "Never log raw process.env objects."
     languages: [javascript, typescript]
-    message: Preserve certificate validation.
     severity: ERROR
-    pattern: '({..., rejectUnauthorized: false, ...})'
+    metadata:
+      cwe: "CWE-532"

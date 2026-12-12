@@ -1,19 +1,34 @@
-# Threat model
+# Threat Model — stych&co
 
-Part 01 exposes two public HTML interfaces and three read-only API routes. Browsers are untrusted. Each frontend is independently hosted. npm registry → lockfile → build machine → artifact is a separate trust boundary. The Next runtime needs its private build manifests. The admin host needs only dist/. Local build operators can read build material. Private environment, scanner output and Git history must stay outside document roots.
+## Current Scope (Part 01)
 
-| Surface and asset                    | STRIDE concern                            | Current control or required milestone                                        | Residual risk and evidence                                    |
-| ------------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Storefront HTML and scripts          | Tampering, disclosure                     | Per-response nonce, HTML-safe React rendering, same-origin sources           | Validate CSP and hydration with each framework upgrade        |
-| Admin browser                        | Spoofing, elevation                       | Public placeholder. Server permission checks and MFA required at 04/09       | Domain and route guards grant no privileges                   |
-| API status                           | Information disclosure, denial of service | Explicit response fields, parser cap, rate limiter, bounded sockets          | Per-process IP limiter needs edge-aware design before scaling |
-| Authentication and staff permissions | Spoofing, elevation, repudiation          | Part 04/05 session lifecycle and permission tests                            | Credential recovery and staff audit trails require review     |
-| PostgreSQL                           | Tampering, disclosure                     | Part 02 isolated network, roles and restore test                             | Migration privileges require independent review               |
-| Uploads and 3D assets                | Tampering, exhaustion                     | Parts 08/13–15 signed uploads, validated formats, GPU budgets                | Licensed inputs and decoder behavior require verification     |
-| Cart, checkout and inventory         | Tampering, repudiation                    | Parts 17/18 server prices, transactional reservations, idempotency           | Concurrency tests before orders                               |
-| Payments                             | Spoofing, tampering                       | Part 19 authenticated callbacks and reconciled amount, currency, order       | Redirects never authorize fulfillment                         |
-| Shipping and returns                 | Disclosure, elevation                     | Parts 20/21 ownership, restricted evidence and approvals                     | Tracking links and refund access require review               |
-| Analytics                            | Disclosure                                | Part 22 consent, minimized events, controlled exports                        | Review external processors                                    |
-| Tooling and deployment               | Tampering, elevation                      | Locked installs, build allowlist, private outputs; future protected releases | Verify publisher provenance and external access before launch |
+In Part 01, the active attack surface consists of:
 
-Reassess when a new role, public route, data store, external host, deployment identity or artifact becomes trusted. The module owner records changed flows, mitigations, test evidence and residual risk before merging.
+1. Local development and build supply chain (`pnpm`, `pnpm-lock.yaml`, Turborepo, build scripts).
+2. `apps/web` Next.js storefront (static foundation page + HTTP headers).
+3. `apps/admin` Vite administrative application (static foundation page + dev/preview headers).
+4. `apps/api` Express REST API (`GET /`, `GET /api/v1`, `GET /api/v1/status`, error/404 handlers, CORS, Helmet, rate limiting, Zod env validation).
+5. `packages/shared` workspace package consumed by all three applications.
+
+## Trust Boundaries
+
+| Boundary                         | Untrusted Side                                   | Trusted Side       | Enforcement Mechanism                                                                       |
+| -------------------------------- | ------------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------- |
+| TB-1: Browser → Storefront       | Public internet user                             | `apps/web`         | Independent HTTP security headers (CSP, XFO, XCTO, COOP, CORP, HSTS)                        |
+| TB-2: Browser → Admin            | Staff browser / internet                         | `apps/admin`       | Separate origin/app, strict CSP, `no-store`, future MFA + backend RBAC                      |
+| TB-3: Frontends → API            | `apps/web`, `apps/admin`, arbitrary HTTP clients | `apps/api`         | Explicit CORS allowlist, Helmet, body size limit (`16kb`), rate limiting, Zod validation    |
+| TB-4: Workspace Package Boundary | Frontend bundles                                 | Backend code & env | `security/scripts/architecture-check.mjs`, `bundle-check.mjs`, no `@stychco/api` imports    |
+| TB-5: API → Database _(Part 02)_ | API runtime                                      | PostgreSQL         | Planned: least-privilege DB role, TLS, Prisma parameterized queries                         |
+| TB-6: API → PayHere _(Part 19)_  | External webhook callbacks                       | `apps/api`         | Planned: cryptographic callback verification, amount/currency/order validation, idempotency |
+
+## Key Threats & Mitigations
+
+| ID    | Threat                                                            | Status                     | Mitigation                                                                                                                     |
+| ----- | ----------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| TM-01 | Secret or backend env leakage into browser bundles or Git         | Active (Part 01)           | `.gitignore`, Gitleaks (`secrets.mjs`), `bundle-check.mjs`, disabled browser source maps, `NEXT_PUBLIC_`/`VITE_` naming checks |
+| TM-02 | Malicious supply-chain install scripts or vulnerable dependencies | Active (Part 01)           | pnpm 11 `allowBuilds` allowlist (`esbuild` only), `pnpm audit`, `osv-scanner`, CycloneDX SBOM                                  |
+| TM-03 | Cross-origin data exposure or arbitrary origin reflection         | Active (Part 01)           | Explicit `STOREFRONT_URL`/`ADMIN_URL` allowlist in `apps/api`, production HTTPS non-loopback enforcement                       |
+| TM-04 | DoS via oversized payloads or request floods                      | Active (Part 01)           | `16kb` JSON/urlencoded body limits, HTTP server timeouts, `express-rate-limit`                                                 |
+| TM-05 | Information disclosure via verbose error/status responses         | Active (Part 01)           | Sanitized `errorHandler`, minimal `/api/v1/status`, disabled `X-Powered-By`, non-echoing `EnvValidationError`                  |
+| TM-06 | Broken auth, session hijacking, privilege escalation              | Planned (Part 04)          | Centralized Express auth, Argon2id, HTTP-only cookies, MFA, RBAC + object-level authz                                          |
+| TM-07 | Price manipulation, overselling, forged payment callbacks         | Planned (Parts 07, 18, 19) | Server-authoritative pricing, atomic DB inventory reservations, verified PayHere webhooks                                      |

@@ -1,36 +1,24 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
-  "globalDependencies": [
-    "shared/config/typescript/*.json",
-    "shared/config/eslint/*.mjs",
-    "eslint.config.mjs"
-  ],
   "tasks": {
-    "dev": {
-      "cache": false,
-      "persistent": true,
-      "passThroughEnv": [
-        "HOST",
-        "PORT",
-        "NODE_ENV",
-        "STOREFRONT_URL",
-        "ADMIN_URL",
-        "NEXT_PUBLIC_API_URL",
-        "VITE_API_URL"
-      ]
-    },
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["NEXT_PUBLIC_API_URL", "VITE_API_URL"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "outputs": [".next/**", "!.next/cache/**", "dist/**"],
+      "env": ["NODE_ENV", "NEXT_PUBLIC_API_URL", "VITE_API_URL"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
     },
     "lint": {
-      "outputs": []
+      "dependsOn": ["^build"]
     },
     "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
       "dependsOn": ["^build"],
-      "outputs": []
+      "cache": false
     },
     "clean": {
       "cache": false

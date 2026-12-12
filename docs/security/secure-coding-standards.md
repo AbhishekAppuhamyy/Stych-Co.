@@ -1,92 +1,32 @@
-# secure coding standards
+# Secure Coding Standards
 
-Engineering requirements for each applicable part. Current evidence and exceptions are recorded in the [Part 01 audit](audits/part-01-security-audit.md).
+## TypeScript & Input Validation
 
-Perform source code security analysis using appropriate tools.
+- Strict TypeScript (`strict: true`, `noImplicitAny: true`, `noUncheckedIndexedAccess: true`) across all workspaces.
+- Validate all external inputs (HTTP bodies, query parameters, path parameters, environment variables, webhooks) using Zod schemas in `apps/api`.
+- Reject malformed JSON (`400`) and oversized payloads (`413`).
 
-Preferred tools:
+## Output & Error Handling
 
-- Semgrep with reviewed applicable security rules.
-- ESLint security-oriented rules where appropriate.
-- CodeQL when available and supported.
-- TypeScript strict checks.
-- Manual security review.
+- Return standardized `ApiErrorResponse` JSON objects (`{ success: false, error: { code, message } }`).
+- Never return stack traces, SQL errors, file paths, or environment variable values in HTTP responses or error logs.
+- Avoid `dangerouslySetInnerHTML`, `eval`, and `new Function` in React/TypeScript code.
 
-Inspect for:
+## Authentication, Authorization & Cryptography (Planned — Part 04+)
 
-- SQL injection.
-- Command injection.
-- Cross-site scripting.
-- Unsafe HTML rendering.
-- Server-side request forgery.
-- Path traversal.
-- Insecure file handling.
-- Unsafe dynamic code execution.
-- Prototype pollution.
-- Insecure deserialization.
-- Insecure regular expressions.
-- Hardcoded credentials.
-- Weak cryptographic algorithms.
-- Weak random number generation.
-- Authentication bypass.
-- Authorization bypass.
-- Race conditions.
-- Insecure object access.
-- Unvalidated redirects.
-- Sensitive information disclosure.
-- Unsafe exception handling.
-- Denial-of-service weaknesses.
+- Never implement custom cryptographic algorithms.
+- Use Argon2id for password hashing (`apps/api` only).
+- Store session credentials in HTTP-only, `Secure`, `SameSite` cookies — never store long-lived auth tokens in `localStorage`.
+- Enforce authentication, RBAC, and object-level ownership checks exclusively in `apps/api`.
 
-Review scanner findings manually to identify actual vulnerabilities and false positives.
+## E-Commerce & Payment Integrity (Planned — Parts 07, 18, 19)
 
-Never blanket-disable security rules.
+- Never trust client-supplied prices, discounts, shipping totals, or payment success redirects.
+- Use atomic database transactions for inventory reservations and order creation.
+- Verify PayHere server-to-server callbacks using official merchant secret verification, merchant ID, order ID, amount, currency, and status checks with idempotency.
 
-Any approved suppression must include a narrow scope, justification, responsible owner and review date.
+## Frontend & Shared Package Hygiene
 
-Use centralized Zod validation for appropriate API inputs.
-
-Validate:
-
-- Request bodies.
-- Query parameters.
-- Route parameters.
-- Uploaded file metadata.
-- Search terms.
-- Product quantities.
-- Monetary values.
-- Product identifiers.
-- Order identifiers.
-- Email addresses.
-- URLs.
-- Pagination parameters.
-- Sorting fields.
-- Enumeration values.
-- Date ranges.
-
-Reject unexpected fields where appropriate.
-
-Apply maximum lengths and appropriate numeric limits.
-
-Use Prisma parameterized queries.
-
-Avoid unsafe raw SQL.
-
-If raw SQL is necessary, use parameterized query methods and review the implementation.
-
-Never concatenate untrusted input into SQL.
-
-Never pass untrusted input into shell commands.
-
-Never use eval or dynamic code execution for customer-provided content.
-
-Use appropriate output encoding.
-
-Sanitize rich text using a maintained allowlist-based sanitizer.
-
-Avoid dangerouslySetInnerHTML unless explicitly justified and protected.
-
-Protect against prototype pollution, unsafe object merging and dynamic property assignment.
-
-Validate URLs and restrict server-side outbound requests to approved destinations.
-
-Protect against SSRF, including requests to private networks, loopback addresses, cloud metadata endpoints and unsafe redirects.
+- `apps/web` and `apps/admin` must never import from `apps/api` or `@stychco/api`.
+- `packages/shared` must remain browser-safe (no `node:*` built-ins, no `process.env`, no server secrets).
+- Never place sensitive data in `NEXT_PUBLIC_*` or `VITE_*` variables or in `public/` directories.

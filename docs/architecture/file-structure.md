@@ -1,211 +1,121 @@
-# File structure
+# Intended Repository & Application File Structure
 
-## Implemented in Part 01
+This document records the finalized long-term folder structure for **stych&co**. Directories and files marked as future parts are **not** created during Part 01 to avoid empty placeholder files.
 
-The tree includes source, configuration and documentation. Framework-generated types, dependency directories, build outputs, caches and Git internals are omitted.
+## Root Repository Layout
 
 ```text
-.editorconfig
-.gitattributes
-.gitignore
-.npmrc
-.nvmrc
-.prettierignore
-.prettierrc.json
-admin/
-  .env.example
-  index.html
-  package.json
-  public/
-    .gitkeep
-  README.md
-  src/
-    App.tsx
-    index.css
-    main.tsx
-    vite-env.d.ts
-  tsconfig.json
-  vite.config.ts
-AGENTS.md
-assets/
-  3d/
-    animations/
-      README.md
-    blender/
-      README.md
-    models/
-      README.md
-    textures/
-      README.md
-  brand/
-    README.md
-  photography/
-    README.md
-backend/
-  .env.example
-  package.json
-  README.md
-  src/
-    app.ts
-    config/
-      env.ts
-    middleware/
-      error-handler.ts
-      not-found.ts
-    routes/
-      index.ts
-    server.ts
-  tests/
-    security/
-      api.test.mjs
-  tsconfig.json
-docs/
-  3d-experience/
-    architecture.md
-  api/
-    README.md
-  architecture/
-    file-structure.md
-    overview.md
-    technology-stack.md
-  database/
-    README.md
-  design/
-    README.md
-  development/
-    part-01-report.md
-    reports/
-      project-restructuring-report.md
-    roadmap.md
-    standards.md
-  requirements/
-    README.md
-  security/
-    3d-experience-security.md
-    api-security.md
-    architecture-security.md
-    asvs-traceability.md
-    audits/
-      part-01-security-audit.md
-      restructuring.md
-    authentication-security.md
-    authorization-matrix.md
-    backup-and-recovery.md
-    data-classification.md
-    database-security.md
-    dependency-security.md
-    deployment-security.md
-    frontend-security.md
-    incident-response.md
-    infrastructure-security.md
-    logging-and-monitoring.md
-    media-security.md
-    payment-security.md
-    pre-launch-checklist.md
-    README.md
-    risk-register.md
-    secrets-management.md
-    secure-coding-standards.md
-    security-maintenance.md
-    security-policy.md
-    security-requirements.md
-    security-testing.md
-    standards.md
-    threat-model.md
-    vulnerability-management.md
-  testing/
-    README.md
-eslint.config.mjs
-frontend/
-  .env.example
-  AGENTS.md
-  eslint.config.mjs
-  next.config.ts
-  package.json
-  postcss.config.mjs
-  public/
-    brand/
-      .gitkeep
-    environments/
-      .gitkeep
-    images/
-      .gitkeep
-    models/
-      .gitkeep
-    textures/
-      .gitkeep
-    videos/
-      .gitkeep
-  README.md
-  src/
-    app/
-      globals.css
-      layout.tsx
-      page.tsx
-    proxy.ts
-    three/
-      README.md
-  tsconfig.json
-infrastructure/
-  README.md
-package.json
-pnpm-lock.yaml
-pnpm-workspace.yaml
-README.md
-scripts/
-  clean.mjs
-security/
-  config/
-    gitleaks.toml
-    semgrep/
-      foundation.yml
-  README.md
-  scripts/
-    check.mjs
-    configuration.mjs
-    static-analysis.mjs
-SECURITY.md
-shared/
-  api-client/
-    package.json
-    src/
-      index.ts
-    tsconfig.json
-  config/
-    eslint/
-      index.mjs
-      package.json
-    typescript/
-      base.json
-      package.json
-  types/
-    package.json
-    src/
-      index.ts
-    tsconfig.json
-  validation/
-    package.json
-    src/
-      index.ts
-    tsconfig.json
-turbo.json
+stych-and-co/
+├── package.json
+├── pnpm-workspace.yaml
+├── pnpm-lock.yaml
+├── turbo.json
+├── .gitignore
+├── .gitattributes
+├── .editorconfig
+├── .prettierrc
+├── .prettierignore
+├── .npmrc
+├── .nvmrc
+├── docker-compose.yml          # Planned: Part 02
+├── README.md
+├── AGENTS.md
+├── SECURITY.md
+├── packages/shared/
+├── apps/
+│   ├── web/
+│   ├── api/
+│   └── admin/
+├── assets/                     # Planned: Part 13 (brand/, photography/, blender/)
+├── security/
+│   ├── config/
+│   ├── scripts/
+│   └── tests/
+├── docs/
+│   ├── architecture/
+│   ├── development/
+│   ├── database/               # Planned: Part 02
+│   ├── api/                    # Planned: Part 03
+│   ├── design/
+│   └── security/
+└── .github/workflows/          # Planned: CI/CD & deployment parts
 ```
 
-## Planned additions
+## Storefront (`apps/web`) Intended Structure
 
-| Location                                  | Intended contents                                                                                                                                                        | First relevant parts                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
-| infrastructure/                           | Local Compose services, later deployment configuration                                                                                                                   | 02, 24                              |
-| backend/prisma/                           | Schema and migrations owned by the API                                                                                                                                   | 02                                  |
-| shared/{types,validation,api-client}/src/ | Public transport types, input schemas and typed HTTP calls                                                                                                               | 03                                  |
-| backend/src/modules/                      | Auth, users, staff, products, collections, variants, inventory, media, carts, promotions, reservations, payments, orders, shipping, returns, notifications and reporting | 04–08, 17–22                        |
-| backend/src/middleware/                   | Authorization, throttling and request validation                                                                                                                         | 04 onward                           |
-| admin/src/                                | Feature routes, layouts, shared controls, forms, charts and tables                                                                                                       | 09–11, 22                           |
-| frontend/src/app/                         | Shop and collection routes, product details, account, cart, wishlist, checkout and support                                                                               | 12, 16–21                           |
-| frontend/src/three/                       | Core, scenes, models, camera, lighting, materials, shaders, animation, effects, performance, hooks and config                                                            | 13–15                               |
-| frontend/public/                          | Approved runtime media grouped by format and purpose                                                                                                                     | 12–16                               |
-| assets/                                   | Versioned references for creative masters and licensing                                                                                                                  | 13                                  |
-| docs/                                     | Evolving requirements, API, database, design, security, testing and release records                                                                                      | Each relevant part                  |
-| Application tests and end-to-end suites   | Unit, integration, accessibility and browser verification                                                                                                                | With features, system testing in 23 |
+```text
+apps/web/
+├── package.json, next.config.ts, tsconfig.json, eslint.config.mjs, postcss.config.mjs, components.json, .env.example
+├── public/                     # brand/, images/, models/, textures/, environments/, fonts/, videos/
+├── src/
+│   ├── app/
+│   │   ├── layout.tsx, page.tsx, globals.css, loading.tsx, error.tsx, not-found.tsx, sitemap.ts, robots.ts
+│   │   ├── (shop)/             # products/, collections/, category/[slug]/, new-arrivals/, sale/, cart/, wishlist/, search/
+│   │   ├── (checkout)/         # checkout/, order-success/, payment-failed/
+│   │   ├── (account)/          # login/, register/, forgot-password/, reset-password/, account/
+│   │   └── (brand)/            # about/, contact/, lookbook/, size-guide/, track-order/, shipping/, returns/, faq/, privacy-policy/, terms/
+│   ├── components/             # ui/, layout/, home/, product/, cart/, checkout/, account/, common/, three/
+│   ├── providers/              # QueryProvider.tsx, AuthProvider.tsx, SmoothScroll.tsx
+│   ├── hooks/                  # useCart.ts, useAuth.ts, useProducts.ts, useWishlist.ts, useScrollProgress.ts, useReducedMotion.ts
+│   ├── store/                  # cartStore.ts, wishlistStore.ts, uiStore.ts
+│   ├── shaders/                # fabric.vert, fabric.frag, transition.frag
+│   └── lib/                    # api.ts, auth.ts, payhere.ts, seo.ts, env.ts, utils.ts
+└── tests/                      # unit/, integration/, security/, e2e/
+```
 
-Future paths describe ownership and intended organization. Individual route and module filenames will follow the requirements of their assigned parts.
+No `admin/` route is permitted inside `apps/web`.
+
+## Backend (`apps/api`) Intended Structure
+
+```text
+apps/api/
+├── package.json, tsconfig.json, eslint.config.mjs, .env.example
+├── prisma/                     # Planned: Part 02 (schema.prisma, seed.ts, migrations/)
+├── src/
+│   ├── server.ts, app.ts
+│   ├── config/                 # env.ts, cors.ts, payhere.ts, cloudinary.ts, constants.ts
+│   ├── routes/                 # index.ts, auth.routes.ts, product.routes.ts, order.routes.ts, ...
+│   ├── controllers/            # auth.controller.ts, product.controller.ts, order.controller.ts, ...
+│   ├── services/               # auth.service.ts, product.service.ts, inventory.service.ts, ...
+│   ├── repositories/           # user.repository.ts, product.repository.ts, order.repository.ts, ...
+│   ├── middleware/             # auth.ts, authorize.ts, validate.ts, csrf.ts, rateLimit.ts, requestId.ts, upload.ts, errorHandler.ts, notFound.ts
+│   ├── security/               # roles.ts, permissions.ts, policies.ts, sessions.ts, password.ts, tokens.ts
+│   ├── integrations/           # payhere/, cloudinary/, resend/, courier/
+│   ├── lib/                    # prisma.ts, redis.ts, mailer.ts, logger.ts
+│   ├── jobs/                   # emailQueue.ts, abandonedCarts.ts, expiredReservations.ts, paymentReconciliation.ts
+│   ├── utils/                  # asyncHandler.ts, pagination.ts, currency.ts, apiResponse.ts
+│   └── types/                  # express.d.ts
+└── tests/                      # unit/, integration/, security/, fixtures/
+```
+
+Do not introduce `src/modules/` feature directories.
+
+## Admin Dashboard (`apps/admin`) Intended Structure
+
+```text
+apps/admin/
+├── package.json, vite.config.ts, tsconfig.json, eslint.config.mjs, components.json, index.html, .env.example
+├── public/brand/
+├── src/
+│   ├── App.tsx, main.tsx, index.css
+│   ├── pages/                  # auth/, dashboard/, products/, categories/, collections/, variants/, inventory/, orders/, customers/, payments/, shipping/, returns/, refunds/, promotions/, reviews/, analytics/, marketing/, cms/, media/, staff/, permissions/, audit-logs/, settings/
+│   ├── components/             # ui/, layout/, forms/, tables/, charts/, common/
+│   ├── routes/                 # AppRoutes.tsx, ProtectedRoute.tsx, PermissionRoute.tsx
+│   ├── providers/              # AuthProvider.tsx, QueryProvider.tsx
+│   ├── hooks/, store/, services/
+│   └── lib/                    # api.ts, auth.ts, permissions.ts, utils.ts
+└── tests/                      # unit/, integration/, security/
+```
+
+## Shared Package (`packages/shared`) Intended Structure
+
+```text
+packages/shared/
+├── package.json, tsconfig.json, eslint.config.mjs
+├── src/
+│   ├── index.ts
+│   ├── schemas/                # Planned: Part 03+ (auth.ts, product.ts, order.ts, ...)
+│   ├── types/                  # api.ts (Part 01), auth.ts, user.ts, product.ts, ...
+│   └── constants/              # Planned: Part 03+ (roles.ts, permissions.ts, orderStatus.ts, paymentStatus.ts)
+└── tests/
+```

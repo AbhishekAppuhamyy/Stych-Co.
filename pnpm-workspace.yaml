@@ -1,13 +1,6 @@
 packages:
-  - 'frontend'
-  - 'backend'
-  - 'admin'
-  - 'shared/types'
-  - 'shared/validation'
-  - 'shared/api-client'
-  - 'shared/config/*'
-strictPeerDependencies: true
+  - "apps/*"
+  - "packages/*"
+
 allowBuilds:
   esbuild: true
-  sharp: true
-  '@tailwindcss/oxide': true

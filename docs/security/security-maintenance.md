@@ -1,80 +1,35 @@
-# security maintenance
+# Post-Deployment Security Maintenance Plan
 
-Engineering requirements for each applicable part. Current evidence and exceptions are recorded in the [Part 01 audit](audits/part-01-security-audit.md).
+> **Status:** Operational schedule applies upon production launch (Part 24). Do not configure live production monitoring during Part 01.
 
-Document the following proposed operational schedule.
-
-### Every implementation part
-
-- Review threat model changes.
-- Review all changed first-party code.
-- Review affected existing modules.
-- Scan for secrets.
-- Scan dependencies.
-- Run static security analysis.
-- Run relevant security regression tests.
-- Review configuration changes.
-- Resolve applicable critical and high-risk findings.
-- Update security documentation.
-- Produce a security report.
-
-### Every pull request or approved change
-
-- Formatting.
-- Lint.
-- Type checking.
-- Unit tests.
-- Integration tests.
-- Secret scanning.
-- Dependency scanning.
-- Appropriate static analysis.
-- Build verification.
-
-### Every production deployment
-
-- Reproducible build verification.
-- Dependency security review.
-- Container scanning where applicable.
-- Production configuration validation.
-- Secret exposure review.
-- Deployment security verification.
-- Smoke tests.
-- Monitoring verification.
+## Maintenance Cadence
 
 ### Daily
 
-- Monitor application errors.
-- Monitor relevant security alerts.
-- Monitor suspicious authentication activity.
-- Monitor payment processing anomalies.
-- Confirm expected backup completion.
+- Monitor critical error and security alerts (Sentry, uptime, WAF).
+- Verify automated PostgreSQL backup completion.
+- Review payment callback anomalies, failed checkout spikes, and suspicious login alerts.
 
 ### Weekly
 
-- Review dependency advisories.
-- Review security alerts.
-- Review suspicious administrative activity.
-- Review failed payment and authentication patterns.
-- Run applicable automated security scans.
+- Review dependency advisories (`pnpm security:deps`, GitHub Dependabot/advisories).
+- Review administrative audit logs and security events.
+- Triage and patch prioritized vulnerabilities.
 
 ### Monthly
 
-- Review staff permissions.
-- Review production access.
-- Review infrastructure configuration.
-- Review patch status.
-- Test relevant backup restoration procedures.
-- Review security findings and exceptions.
+- Review staff accounts, RBAC role assignments, and MFA enforcement.
+- Review production HTTP headers, CORS allowlists, TLS certificates, and cloud configuration.
+- Perform a scheduled database backup restoration drill in an isolated environment.
 
-### Quarterly and after major changes
+### Quarterly
 
-- Perform deeper security reviews.
-- Review threat models.
-- Review disaster recovery.
-- Review incident response readiness.
-- Review third-party integrations.
-- Perform appropriate authorized penetration testing.
+- Review and update `docs/security/threat-model.md` and `docs/security/risk-register.md`.
+- Conduct authorized security assessments (DAST, dependency/SBOM review, access-control review).
+- Review incident response readiness and secret rotation schedules.
 
-Document all schedules.
+### After Major Changes
 
-Do not claim recurring automation is operational until it has actually been configured and verified.
+- Re-run full functional and security verification suites.
+- Verify any new trust boundaries, third-party integrations, or CSP adjustments.
+- Update architecture, roadmap, and security audit documentation.

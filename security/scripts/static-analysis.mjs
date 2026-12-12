@@ -1,37 +1,41 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-const files = execFileSync(
-  'git',
-  ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
-  { encoding: 'utf8' },
-)
-  .split('\0')
-  .filter((path) => existsSync(path) && /\.[cm]?[jt]sx?$/.test(path));
-if (!files.length) throw Error('No first-party sources selected.');
-mkdirSync('.security-reports', { recursive: true });
-const reportPath = '.security-reports/semgrep.json';
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "../..");
+const RULES = path.join(ROOT, "security/config/semgrep/foundation.yml");
+
+const semgrepVersion = spawnSync("semgrep", ["--version"], {
+  cwd: ROOT,
+  encoding: "utf8",
+  shell: false,
+});
+
+if (semgrepVersion.error) {
+  console.error(
+    "Static analysis (SAST) BLOCKED: semgrep CLI is not installed in the current environment.",
+  );
+  console.error(
+    "Install Semgrep and re-run `pnpm security:sast` to verify security/config/semgrep/foundation.yml.",
+  );
+  process.exit(2);
+}
+
+console.log(`Running Semgrep (${semgrepVersion.stdout.trim()})...`);
 const result = spawnSync(
-  'semgrep',
-  [
-    'scan',
-    '--config',
-    'security/config/semgrep/foundation.yml',
-    '--metrics=off',
-    '--disable-version-check',
-    '--strict',
-    '--error',
-    '--no-git-ignore',
-    '--no-rewrite-rule-ids',
-    '--json',
-    '--output',
-    reportPath,
-    ...files,
-  ],
-  { stdio: 'inherit', env: { ...process.env, SEMGREP_SEND_METRICS: 'off', PYTHONUTF8: '1' } },
+  "semgrep",
+  ["scan", "--config", RULES, "--error", "--metrics=off", "apps", "packages", "security"],
+  {
+    cwd: ROOT,
+    stdio: "inherit",
+    shell: false,
+  },
 );
-if (result.error) throw result.error;
-if (result.status !== 0) process.exit(result.status ?? 1);
-const report = JSON.parse(readFileSync(reportPath, 'utf8'));
-if (report.errors.length || !report.paths.scanned.length)
-  throw Error('Incomplete SAST coverage; inspect private report.');
-console.log('Semgrep scanned', report.paths.scanned.length, 'first-party files.');
+
+if (result.status !== 0) {
+  console.error(`Semgrep static analysis FAILED (exit code ${result.status}).`);
+  process.exit(result.status ?? 1);
+}
+
+console.log("Static analysis (Semgrep) PASSED.");

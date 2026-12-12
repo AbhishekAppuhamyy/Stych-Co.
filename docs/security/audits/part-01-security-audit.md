@@ -1,45 +1,132 @@
-# Part 01 security audit
+# Part 01 Security Audit Report — stych&co
 
-**Assessment on 10 December 2026. Security checks passed with documented non-blocking limitations.** The local foundation passed its mandatory gate. Production hosting, payment and identity controls have separate verification gates.
+## 1. Audit Scope
 
-## Recovery and scope
+Full first-party repository, workspace configuration, lockfile, build artifacts, HTTP runtime headers, environment validation, and centralized security tooling for **Stage 01 — Part 01 (Project Initialization and Folder Structure)** across `apps/web`, `apps/api`, `apps/admin`, `packages/shared`, `security/`, and root configuration.
 
-The resumed checkout was clean at 9442dd3, with the earlier security changes already in Git. The unfinished items were the final aggregate verification, explicit bind-failure coverage and the developer-facing report. The review spans both frontends, the Express API, five shared packages, package manifests, lockfile, workspace tasks, clean script, public roots, configuration and documentation. The [foundation tree](../../architecture/file-structure.md) identifies the original files. Generated dependencies and browser outputs received automated inspection. The only environment files found at initial inspection were the three examples. Only sample Git hooks were present.
+## 2. Audit Date
 
-## Findings and remediation
+2026-12-13
 
-| ID  | Severity      | Root cause and impact                                                                                                                                        | Resolution and evidence                                                                                                                                                                                                                                                          |
-| --- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 01  | Medium        | Production inherited development origin defaults, risking unintended browser permission (CWE-942).                                                           | API env.ts requires explicit HTTPS origins for deployed modes. Invalid and valid production fixtures passed.                                                                                                                                                                     |
-| 02  | Medium        | Independent frontend responses lacked framing and script restrictions (CWE-1021).                                                                            | Next proxy.ts issues a fresh nonce. Next config and Vite preview supply separate header policies. Production Edge checks confirmed both pages rendered with frame protection, no reported CSP violations, and nonce rotation on the storefront.                                  |
-| 03  | Low           | The Express listener callback could announce readiness after a bind error (CWE-703).                                                                         | API server.ts uses a Node HTTP server with a separate error listener. The new occupied-port regression checks exit 1, a fixed error, and absence of the readiness message. Normal startup served HTTP 200.                                                                       |
-| 04  | Low           | Initial API lacked explicit application-level request quotas and timeout settings (CWE-770).                                                                 | Rate limit before parsing, bounded headers, request receipt and idle sockets. Verified limit header and parser size rejection; distributed enforcement requires deployment evidence.                                                                                             |
-| 05  | Informational | Five scanner matches corresponded to framework-generated preview signing/encryption and action encryption material recorded in three private Next manifests. | Classified as sensitive build material. The rule exception is limited to the generated path, match field and detector. security:config compares key bytes against both public trees and compiled client assets, checks for source maps, and rejects tracked Next output. Passed. |
+## 3. Repository State
 
-Confirmed finding counts in this audit: critical 0, high 0, medium 2 resolved, low 2 resolved, informational 1 classified and monitored. No confirmed exposure requiring credential rotation was identified. Private manifests remain sensitive wherever copied. Keep deployment bundles, build caches and logs access-controlled.
+Clean Part 01 initialization in working tree (no staged changes, no new commits). Existing `.git` metadata preserved (41 historical commits scanned by Gitleaks).
 
-## Verification evidence
+## 4. Security Standards Applied
 
-| Command or probe                                                                                  | Scope and result                                                                                                                                                                                                                  | Status         |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| pnpm install --frozen-lockfile                                                                    | pnpm 11.25.0, Node 24.22.3, nine workspace projects, exit 0                                                                                                                                                                       | Passed         |
-| pnpm format:check, lint, typecheck, build                                                         | Each exit 0. Turbo reused prior successful workspace results on resume. Earlier uncached builds compiled all three apps.                                                                                                          | Passed         |
-| pnpm security:deps                                                                                | pnpm registry audit reported zero known vulnerabilities. OSV-Scanner 2.7.1 loaded its local npm database with download enabled, scanned 411 lockfile packages and reported no issues. Exit 0. Upstream indexing delay is unknown. | Passed         |
-| pnpm security:sbom                                                                                | CycloneDX 1.7 lockfile inventory, 411 components, exit 0. Installed-platform licenses inventoried separately.                                                                                                                     | Passed         |
-| pnpm security:secrets                                                                             | Gitleaks 8.30.1, redacted history and working directory scans, 39 commits reported, zero outstanding matches, exit 0.                                                                                                             | Passed         |
-| pnpm security:sast                                                                                | Semgrep CE 1.188.0, six local rules, 26 first-party JS/TS files, zero findings, exit 0.                                                                                                                                           | Passed         |
-| pnpm security:config                                                                              | TypeScript import resolution, forbidden-import fixtures, public file restrictions, ignored private paths, generated-value and browser output checks, exit 0.                                                                      | Passed         |
-| pnpm security:test                                                                                | Compiled API, five tests, exit 0. Covers allowed and disallowed CORS, preflight, public response fields, Helmet headers, safe 404/400/413/500 responses, invalid environment and occupied listener.                               | Passed         |
-| pnpm security:check                                                                               | Combined six security commands, exit 0 on resume.                                                                                                                                                                                 | Passed         |
-| Development URL checks                                                                            | Storefront 3000, admin 5173, API 5000 at /, /api/v1 and /api/v1/status all returned 200 and nosniff. Stopped the audit's own development session.                                                                                 | Passed         |
-| Production browser and API smoke                                                                  | Earlier local Edge 158.0.4370.61 run checked both headings, actual CSP, frame headers, browser errors and storefront cache policy. Compiled backend returned expected status.                                                     | Passed         |
-| Live infrastructure, private production logs, external account settings, backups and edge headers | No deployed environment in Part 01. Inspect actual artifacts, permissions, retention and responses before launch.                                                                                                                 | Deferred       |
-| Customer authorization, payment reconciliation, database and container scans                      | No corresponding implementation in this phase.                                                                                                                                                                                    | Not applicable |
+Applicable foundational controls from OWASP ASVS Level 2 (V1, V5, V7, V8, V10, V13, V14), OWASP Top 10, OWASP API Security Top 10, NIST SSDF, and CWE. Passing automated checks does **not** represent formal compliance certification.
 
-## Permanent enforcement and remaining work
+## 5. Threat Model Summary
 
-The root AGENTS.md directs each part to review prior findings and run the applicable gates. The root SECURITY.md links the private reporting procedure. The security command definitions live in package.json, the local scanners and fixtures in security/scripts/, and the reviewed rules in security/. The ignored .security-reports/ holds raw evidence and the SBOM. This resume added the disclosure entry, bind-failure regression and this report. Earlier changes to application configs, middleware, shared lint rules and the lockfile were preserved.
+Detailed in [`docs/security/threat-model.md`](../threat-model.md). Active Part 01 threats addressed: secret/backend leakage into browser bundles or Git, malicious install scripts or vulnerable dependencies, arbitrary CORS origin reflection, payload/request DoS, and verbose error/metadata disclosure.
 
-Use the [security index](../README.md) for policy, architecture and module requirements. The [ASVS matrix](../asvs-traceability.md) tracks 345 identifiers and separates verified, unverified, deferred and inapplicable requirements. The [risk register](../risk-register.md) assigns review points for production headers, per-process limits, license obligations, scanner coverage, external operations and private manifests. Local tests provide evidence for the current apps; they cannot verify all future deployment copies, logs or exposure through a misconfigured host. Registry metadata and locked integrity hashes do not establish independent cryptographic verification of every publisher attestation. Scheduled maintenance is documented; recurring execution requires separate setup.
+## 6. Trust Boundaries
 
-Git inspection was read-only throughout the audit. Existing commits were observed on recovery. The agent did not stage, commit, push, rewrite or discard changes. Part 02 remains pending.
+- **TB-1**: Browser → `apps/web` (Next.js independent HTTP security headers).
+- **TB-2**: Browser → `apps/admin` (separate origin/app, strict CSP, `no-store`).
+- **TB-3**: Frontends / external HTTP clients → `apps/api` (explicit CORS allowlist, Helmet, `16kb` body limit, rate limiting, Zod env validation).
+- **TB-4**: Frontend bundles ↔ Backend code/env (enforced by `architecture-check.mjs`, `bundle-check.mjs`, disabled browser source maps).
+
+## 7. Reviewed First-Party Files
+
+All first-party source, configuration, test, and security script files under root, `apps/web`, `apps/api`, `apps/admin`, `packages/shared`, `security/`, and `docs/`.
+
+## 8. Security Tools and Versions
+
+| Tool                               | Version                                   | Status      |
+| ---------------------------------- | ----------------------------------------- | ----------- |
+| Gitleaks                           | `8.30.1`                                  | Executed    |
+| pnpm audit                         | pnpm `11.25.0`                            | Executed    |
+| OSV-Scanner                        | `2.7.1`                                   | Executed    |
+| Architecture Boundary Checker      | `security/scripts/architecture-check.mjs` | Executed    |
+| Browser Bundle Leakage Checker     | `security/scripts/bundle-check.mjs`       | Executed    |
+| CycloneDX 1.6 SBOM Generator       | `security/scripts/sbom.mjs`               | Executed    |
+| Vitest + Supertest Security Suites | `vitest@5.1.2`, `supertest@7.3.2`         | Executed    |
+| Semgrep                            | Not installed                             | **Blocked** |
+
+## 9–10. Exact Commands and Exit Codes
+
+| Command                      | Exit Code | Status                                                       |
+| ---------------------------- | --------- | ------------------------------------------------------------ |
+| `pnpm security:architecture` | `0`       | **Passed**                                                   |
+| `pnpm security:secrets`      | `0`       | **Passed**                                                   |
+| `pnpm security:deps`         | `0`       | **Passed**                                                   |
+| `pnpm security:sast`         | `2`       | **Blocked** (`semgrep` CLI not installed)                    |
+| `pnpm security:bundle`       | `0`       | **Passed**                                                   |
+| `pnpm security:sbom`         | `0`       | **Passed** (`sbom/cyclonedx-sbom.json`, 585 unique packages) |
+| `pnpm security:tests`        | `0`       | **Passed** (10/10 repository security tests)                 |
+| `pnpm security:check`        | `2`       | **Blocked** (5 passed, 1 blocked: `static-analysis`)         |
+
+## 11. Secret Scanning Results
+
+- **Status**: **Passed** (exit `0`).
+- **Scope**: Gitleaks `8.30.1` with `--redact` across working tree (~23.18 MB) and full Git history (41 commits, ~15.68 MB).
+- **Initial Triage (False Positive / Build Artifact Investigation)**: Initial working-tree scan flagged 8 `generic-api-key` matches exclusively inside 5 Next.js build-generated server-only files (`apps/web/.next/cache/.rscinfo`, `apps/web/.next/cache/.previewinfo`, `apps/web/.next/prerender-manifest.json`, `apps/web/.next/server/preview-props.json`, `apps/web/.next/server/server-reference-manifest.json`). Investigation confirmed these are ephemeral per-build Next.js preview/RSC encryption keys, are excluded from Git via `.gitignore`, and do **not** appear in browser-accessible `apps/web/.next/static/` (0 findings). A narrowly scoped allowlist was added to `security/config/gitleaks.toml` for those 5 exact server-only paths while keeping `.next/static/` and all first-party source code scanned. Re-run passed with **0 leaks** in both working tree and Git history.
+
+## 12. Dependency Scanning Results
+
+- **Status**: **Passed** (exit `0`).
+- `pnpm audit --audit-level=moderate`: **No known vulnerabilities found**.
+- `osv-scanner scan source --lockfile pnpm-lock.yaml`: **675 packages scanned, 0 issues found**.
+- Lifecycle scripts: pnpm 11 `allowBuilds` explicitly permits only `esbuild: true`.
+
+## 13. Static Analysis (SAST) Results
+
+- **Status**: **Blocked** (exit `2`).
+- `security/config/semgrep/foundation.yml` is authored and formatted, but `semgrep` CLI is not installed in the Windows host environment. Per policy, this check is explicitly reported as **Blocked** (never Passed).
+
+## 14. Architecture Verification Results
+
+- **Status**: **Passed** (exit `0`).
+- Verified 0 frontend-to-backend imports (`@stychco/api` / `apps/api`), browser-safe `packages/shared`, no `apps/web/src/app/admin`, single root `pnpm-lock.yaml`, clean `public/` directories, and no sensitive `NEXT_PUBLIC_`/`VITE_` keys.
+
+## 15. Browser Bundle Leakage Results
+
+- **Status**: **Passed** (exit `0`).
+- 15 built files scanned across `apps/web/.next/static`, `apps/admin/dist`, and `packages/shared/dist`: **0 browser source maps**, **0 backend config/module markers**.
+
+## 16. Security Header Results
+
+- **Express API (`127.0.0.1:5000`)**: **Passed** — `X-Powered-By` removed, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, strict API CSP (`default-src 'none'`), `Permissions-Policy`, `Cache-Control: no-store`, production `HSTS` verified in tests.
+- **Next.js Storefront (`127.0.0.1:3000` prod start)**: **Passed** — `X-Powered-By` removed, CSP (no `unsafe-eval`), HSTS (`max-age=63072000; includeSubDomains; preload`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, COOP, CORP.
+- **Vite Admin (`127.0.0.1:4173` preview & `5173` dev)**: **Passed (local preview/dev)** — strict CSP (`script-src 'self'` in preview), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store`. **Production static-host headers remain Pending (Part 24).**
+
+## 17. Environment Configuration Results
+
+- **Status**: **Passed** (6/6 unit tests in `apps/api/tests/unit/env.test.ts`).
+- Verified production refuses to inherit development defaults, requires HTTPS non-loopback `STOREFRONT_URL` and `ADMIN_URL`, rejects malformed/credentialed URLs, and never echoes raw env values in error messages.
+
+## 18. API Security Test Results
+
+- **Status**: **Passed** (9/9 tests in `apps/api/tests/security/api-security.test.ts`, 4/4 integration tests in `apps/api/tests/integration/api.test.ts`).
+- Verified CORS allowlist/rejection, malformed JSON (`400`), oversized payload >16KB (`413`), sanitized `500` errors without stack traces/file paths, rate limiting (`429`), graceful shutdown, and port-conflict (`EADDRINUSE`) failure without false startup logging.
+
+## 19–21. Confirmed Vulnerabilities, Remediation & Regression
+
+- **Confirmed Critical / High / Medium / Low vulnerabilities in first-party code**: **0**.
+- **Remediated Operational/Tooling Issues during Audit**:
+  - `AUD-01` (Informational): Narrowly scoped Gitleaks allowlist for 5 verified server-only Next.js build manifests; regression verified (`pnpm security:secrets` exit `0`, `leakage.test.mjs` passed).
+  - `AUD-02` (Informational): Replaced `@cyclonedx/cyclonedx-npm` with native pnpm CycloneDX 1.6 SBOM generator (`security/scripts/sbom.mjs`) to resolve pnpm 11 `--all` incompatibility; regression verified (`pnpm security:sbom` exit `0`).
+
+## 22. Remaining Risks
+
+Tracked in [`docs/security/risk-register.md`](../risk-register.md):
+
+- `RISK-001` (Medium — Environment Limitation): `semgrep` CLI not installed locally.
+- `RISK-002` (Medium — Pending Deployment): Static-host production security headers for `apps/admin` (Part 24).
+- `RISK-003` (Low — Deferred): Evaluate nonce-based strict CSP for `apps/web` to remove `script-src 'unsafe-inline'` (Part 12 / Part 23).
+- `RISK-004` (Low — Pending): Official vulnerability reporting email address in `SECURITY.md` (Part 24).
+- `RISK-005` (Low — Deferred): Redis-backed distributed rate limiting for multi-instance production (Part 04 / Part 24).
+
+## 23. Unavailable Tools
+
+- `semgrep` CLI (blocked `pnpm security:sast`).
+- `trivy` CLI (not applicable in Part 01; Docker/containers begin in Part 02).
+
+## 24. Deferred Future Controls
+
+Database roles/TLS (Part 02), Argon2id authentication/sessions/MFA/CSRF/RBAC (Parts 04–05), atomic inventory & server-authoritative checkout (Parts 07, 18), secure media upload validation (Part 08), 3D asset validation (Parts 13–15), PayHere callback verification (Part 19), and live production monitoring/backups/DAST (Parts 23–24).
+
+## 25. Final Security Gate Status
+
+**Implementation completed, security verification incomplete (1 blocked external CLI check: `semgrep` not installed on local Windows host).** All 5 executable security scanners, all 19 API tests, and all 10 repository security tests **Passed** with **0 confirmed vulnerabilities**.

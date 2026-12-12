@@ -1,18 +1,72 @@
+# Dependencies
 node_modules/
-.security-reports/
+.pnpm-store/
+
+# Nested lockfiles (only root pnpm-lock.yaml is permitted)
+package-lock.json
+yarn.lock
+apps/**/pnpm-lock.yaml
+packages/**/pnpm-lock.yaml
+
+# Build outputs
 .next/
+out/
 dist/
 build/
-coverage/
 .turbo/
-.cache/
-*.log
 *.tsbuildinfo
-.env*
+
+# Test & coverage outputs
+coverage/
+playwright-report/
+test-results/
+
+# Environment files (keep .env.example)
+.env
+.env.local
+.env.development
+.env.development.local
+.env.test
+.env.test.local
+.env.production
+.env.production.local
 !.env.example
+!apps/**/.env.example
+
+# Keys, certificates, and credentials
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Local database dumps and artifacts
+*.sql
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+logs/
+tmp/
+temp/
+
+# Generated security reports and SBOMs (store outside public dirs)
+security/reports/
+sbom/
+
+# OS & editor artifacts
 .DS_Store
 Thumbs.db
-next-env.d.ts
-/assets/**/*
-!/assets/**/
-!/assets/**/README.md
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
