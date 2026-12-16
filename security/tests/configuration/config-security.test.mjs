@@ -36,4 +36,11 @@ describe("Repository configuration security", () => {
       expect(content).not.toMatch(/DATABASE_URL|JWT_SECRET|PAYHERE|CLOUDINARY|RESEND/i);
     }
   });
+
+  it("restricts pnpm install-script execution via explicit allowBuilds allowlist", () => {
+    const workspaceYaml = fs.readFileSync(path.join(ROOT, "pnpm-workspace.yaml"), "utf8");
+
+    expect(workspaceYaml).toContain("allowBuilds:");
+    expect(workspaceYaml).toContain("esbuild: true");
+  });
 });

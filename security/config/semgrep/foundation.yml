@@ -1,5 +1,21 @@
 rules:
-  - id: stychco-no-eval
+  - id: stychco-no-dynamic-code-exec
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: new Function(...)
+          - pattern: setTimeout($STR, ...)
+          - pattern: setInterval($STR, ...)
+      - metavariable-regex:
+          metavariable: $STR
+          regex: ^["'`].*["'`]$
+    message: "Avoid dynamic code execution (eval, new Function, or string-evaluated timers)."
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-95"
+
+  - id: stychco-no-eval-or-function
     patterns:
       - pattern-either:
           - pattern: eval(...)
@@ -11,19 +27,71 @@ rules:
       cwe: "CWE-95"
 
   - id: stychco-no-dangerous-html
-    pattern: dangerouslySetInnerHTML
-    message: "Avoid dangerouslySetInnerHTML without documented sanitization."
+    patterns:
+      - pattern-either:
+          - pattern: dangerouslySetInnerHTML
+          - pattern: $EL.innerHTML = $VAL
+          - pattern: document.write(...)
+    message: "Avoid unsafe HTML injection sinks without documented sanitization."
     languages: [javascript, typescript]
     severity: ERROR
     metadata:
       cwe: "CWE-79"
 
+  - id: stychco-no-javascript-uri
+    pattern-regex: 'href\s*=\s*["'']\s*javascript:'
+    message: "Avoid javascript: URLs which enable XSS."
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-79"
+
+  - id: stychco-no-weak-crypto
+    patterns:
+      - pattern-either:
+          - pattern: crypto.createHash("md5")
+          - pattern: crypto.createHash("sha1")
+          - pattern: crypto.createCipher(...)
+          - pattern: crypto.createDecipher(...)
+    message: "Avoid weak or deprecated cryptographic primitives (MD5, SHA1, createCipher)."
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-327"
+
+  - id: stychco-no-insecure-tls
+    pattern: "rejectUnauthorized: false"
+    message: "Never disable TLS certificate verification (rejectUnauthorized: false)."
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-295"
+
+  - id: stychco-no-shell-exec-in-apps
+    paths:
+      include:
+        - apps/
+        - packages/
+    patterns:
+      - pattern-either:
+          - pattern: exec(...)
+          - pattern: execSync(...)
+          - pattern: child_process.exec(...)
+          - pattern: child_process.execSync(...)
+    message: "Avoid shell command execution in application or shared runtime code."
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-78"
+
   - id: stychco-no-wildcard-cors
     patterns:
       - pattern-either:
           - pattern: 'cors({ origin: "*" })'
+          - pattern: "cors({ origin: true })"
           - pattern: 'res.setHeader("Access-Control-Allow-Origin", "*")'
-    message: "Do not configure wildcard CORS origins."
+          - pattern: 'res.setHeader("Access-Control-Allow-Origin", $REQ.headers.origin)'
+    message: "Do not configure wildcard or arbitrarily reflected CORS origins."
     languages: [javascript, typescript]
     severity: ERROR
     metadata:
@@ -43,8 +111,60 @@ rules:
           - pattern: console.log(process.env)
           - pattern: console.info(process.env)
           - pattern: console.error(process.env)
+          - pattern: console.warn(process.env)
     message: "Never log raw process.env objects."
     languages: [javascript, typescript]
     severity: ERROR
     metadata:
       cwe: "CWE-532"
+
+  - id: stychco-no-error-stack-response
+    paths:
+      include:
+        - apps/api/src/
+    patterns:
+      - pattern-either:
+          - pattern: "res.json({ ..., stack: $ERR.stack, ... })"
+          - pattern: "res.send($ERR.stack)"
+    message: "Never expose internal stack traces in HTTP API responses."
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-209"
+
+  - id: stychco-no-enabled-browser-sourcemaps
+    paths:
+      include:
+        - apps/web/next.config.ts
+        - apps/admin/vite.config.ts
+    patterns:
+      - pattern-either:
+          - pattern: "productionBrowserSourceMaps: true"
+          - pattern: "sourcemap: true"
+          - pattern: "poweredByHeader: true"
+    message: "Do not enable production browser source maps or X-Powered-By headers."
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-200"
+
+  - id: stychco-no-hardcoded-private-key
+    pattern-regex: "-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"
+    message: "Hardcoded private key material detected."
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-798"
+
+  - id: stychco-no-frontend-backend-import
+    paths:
+      include:
+        - apps/web/
+        - apps/admin/
+        - packages/shared/
+    pattern-regex: 'from\s+["'']@stychco/api'
+    message: "Frontends and shared packages must never import @stychco/api."
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      cwe: "CWE-668"

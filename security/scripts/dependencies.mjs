@@ -57,3 +57,6 @@ if (blocked) {
 }
 
 console.log("Dependency security scanning PASSED (pnpm audit + OSV-Scanner).");
+console.log(
+  `Note: Dependency scans cover pnpm-lock.yaml packages only and do not audit the host Node.js runtime (${process.version}).`,
+);

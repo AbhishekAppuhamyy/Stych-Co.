@@ -4,8 +4,8 @@
 
 - **API Security (`apps/api/tests/security/api-security.test.ts`)**: Helmet headers, `X-Powered-By` removal, production HSTS, CORS allowlist enforcement, arbitrary origin rejection, malformed JSON (`400`), oversized payload (`413`), sanitized internal errors (`500`), rate limiting (`429`), and safe startup/shutdown + port-conflict handling.
 - **Environment Validation (`apps/api/tests/unit/env.test.ts`)**: Production isolation, HTTPS non-loopback origin enforcement, malformed URL rejection, non-echoing error messages using synthetic credentials.
-- **Repository Security (`security/tests/`)**: Architecture boundary isolation, `.gitignore` & `turbo.json` safety, `.env.example` hygiene, independent frontend header configuration, and public directory hygiene.
-- **Automated Scanners (`security/scripts/`)**: Gitleaks (`secrets.mjs`), `pnpm audit` + `osv-scanner` (`dependencies.mjs`), Semgrep (`static-analysis.mjs`), architecture boundary scanner (`architecture-check.mjs`), production bundle leakage scanner (`bundle-check.mjs`), and CycloneDX SBOM (`sbom.mjs`).
+- **Repository Security (`security/tests/`)**: Architecture boundary isolation, `.gitignore` & `turbo.json` safety, pnpm `allowBuilds` allowlist enforcement, `.env.example` hygiene, independent frontend header configuration, public directory hygiene, and live synthetic credential detection using Gitleaks.
+- **Automated Scanners (`security/scripts/`)**: Gitleaks (`secrets.mjs`), `pnpm audit` + `osv-scanner` (`dependencies.mjs`), Semgrep `1.188.0` via native CLI or read-only Docker (`static-analysis.mjs`, 14 rules), architecture boundary scanner (`architecture-check.mjs`), production bundle leakage scanner (`bundle-check.mjs`), and lockfile-backed CycloneDX 1.6 SBOM generator (`sbom.mjs`).
 
 ## Planned Security Testing (Future Parts)
 

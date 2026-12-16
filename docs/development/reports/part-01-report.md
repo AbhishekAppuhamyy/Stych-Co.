@@ -9,17 +9,17 @@
 
 ## B. Environment
 
-| Tool             | Version                           |
-| ---------------- | --------------------------------- |
-| Operating System | Microsoft Windows NT 10.0.26300.0 |
-| Node.js          | `v22.13.0`                        |
-| npm              | `11.6.2`                          |
-| pnpm             | `11.25.0`                         |
-| Git              | `2.53.0.windows.1`                |
-| Docker           | `29.2.1` (not used in Part 01)    |
-| Gitleaks         | `8.30.1`                          |
-| OSV-Scanner      | `2.7.1`                           |
-| Semgrep          | Not installed (blocked locally)   |
+| Tool             | Version                                                     |
+| ---------------- | ----------------------------------------------------------- |
+| Operating System | Microsoft Windows NT 10.0.26300.0                           |
+| Node.js          | `v22.13.0`                                                  |
+| npm              | `11.6.2`                                                    |
+| pnpm             | `11.25.0`                                                   |
+| Git              | `2.53.0.windows.1`                                          |
+| Docker           | `29.2.1` (used for local read-only Semgrep SAST)            |
+| Gitleaks         | `8.30.1`                                                    |
+| OSV-Scanner      | `2.7.1`                                                     |
+| Semgrep          | `1.188.0` via Docker `semgrep/semgrep:latest` (`:ro` mount) |
 
 ## C. Installed Dependencies
 
@@ -36,7 +36,7 @@ Only Part 01 foundation dependencies were installed (no Prisma, PostgreSQL, Redi
 - **TypeScript `^5.9.3`**: Selected instead of TypeScript `7.0.2` because both `eslint-config-next@16.5.1` and `typescript-eslint@8.75.0` declare peer requirement `typescript: ">=4.8.4 <6.1.0"`.
 - **ESLint `^9.39.5`**: Selected instead of ESLint `10.x` to satisfy `eslint-config-next@16.5.1` sub-plugins (`eslint-plugin-import`, `eslint-plugin-jsx-a11y`, `eslint-plugin-react`) with zero peer dependency warnings.
 - **`jsdom@^26.1.0`**: Selected instead of `jsdom@31.2.0` because `jsdom@31.2.0` depends on `undici@8.14.1` which fails under Node `v22.13.0` (`decompress.js`).
-- **CycloneDX 1.6 SBOM**: Implemented natively in `security/scripts/sbom.mjs` using `pnpm list -r --json --depth Infinity` because `@cyclonedx/cyclonedx-npm` invokes `pnpm ls --all` (unsupported flag in pnpm 11).
+- **CycloneDX 1.6 SBOM**: Implemented directly from `pnpm-lock.yaml` and workspace manifests in `security/scripts/sbom.mjs` because `@cyclonedx/cyclonedx-npm` invokes `pnpm ls --all` (unsupported in pnpm 11), and `pnpm list` omitted 90 hoisted transitive packages. Direct lockfile parsing achieves 100% parity with OSV-Scanner (675 external packages + 4 workspaces = 679 components, 680 dependency graph entries, SHA-512 hashes, and built-in CycloneDX 1.6 validation).
 
 ## D. Architecture
 
@@ -181,14 +181,14 @@ stych-and-co/
 
 ## G. Functional Verification Results
 
-| Command                          | Exit Code | Result                                                                       |
-| -------------------------------- | --------- | ---------------------------------------------------------------------------- |
-| `pnpm install --frozen-lockfile` | `0`       | Passed (all 5 workspace projects up to date)                                 |
-| `pnpm format:check`              | `0`       | Passed (all matched files conform to Prettier)                               |
-| `pnpm lint`                      | `0`       | Passed across all 4 packages                                                 |
-| `pnpm typecheck`                 | `0`       | Passed across all 4 packages                                                 |
-| `pnpm test`                      | `0`       | Passed (**33/33 tests** across 10 test files)                                |
-| `pnpm build`                     | `0`       | Passed (`@stychco/shared`, `@stychco/api`, `@stychco/web`, `@stychco/admin`) |
+| Command                          | Exit Code | Result                                                                                |
+| -------------------------------- | --------- | ------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | `0`       | Passed (all 5 workspace projects up to date)                                          |
+| `pnpm format:check`              | `0`       | Passed (all matched files conform to Prettier)                                        |
+| `pnpm lint`                      | `0`       | Passed across all 4 packages                                                          |
+| `pnpm typecheck`                 | `0`       | Passed across all 4 packages                                                          |
+| `pnpm test`                      | `0`       | Passed (**35/35 tests** across 10 test files, including synthetic Gitleaks detection) |
+| `pnpm build`                     | `0`       | Passed (`@stychco/shared`, `@stychco/api`, `@stychco/web`, `@stychco/admin`)          |
 
 ### Runtime Verification Results
 
@@ -221,9 +221,9 @@ pnpm security:check
 
 ## I. Limitations
 
-- **Semgrep unavailable locally**: `semgrep` CLI is not installed on this Windows host, so `pnpm security:sast` accurately exits with code `2` (`BLOCKED`). Installing Semgrep locally or running in CI will execute `security/config/semgrep/foundation.yml`.
-- **Deployment-dependent headers**: Production HTTP security headers for `apps/admin` (static host) and live HTTPS/HSTS delivery are pending Part 24.
-- **Public security contact**: Official vulnerability disclosure email in `SECURITY.md` is pending establishment prior to launch.
+- **Host Node.js patch level (`RISK-006`)**: Local Windows host runs Node.js `v22.13.0`, which predates Node.js 22 LTS security patches (`v22.13.1+`). Upgrade local Node.js to the latest patched Node.js 22 LTS (or 24 LTS) release; pin production containers/hosts to a patched LTS release in Parts 02 & 24.
+- **Deployment-dependent headers (`RISK-002`)**: Production HTTP security headers for `apps/admin` (static host) and live HTTPS/HSTS delivery are pending Part 24.
+- **Public security contact (`RISK-004`)**: Official vulnerability disclosure email in `SECURITY.md` is pending establishment prior to launch.
 - **Deferred scope**: Database/Prisma/Docker (Part 02), full shared schemas (Part 03), authentication/RBAC (Part 04), catalogue/inventory (Parts 06–07), 3D/GSAP (Parts 13–15), and PayHere (Part 19) are intentionally excluded from Part 01.
 
 ## J. Git Safety Confirmation
@@ -235,4 +235,4 @@ pnpm security:check
 
 ## K. Completion Status
 
-**Implementation completed; security verification has one documented environmental limitation (`semgrep` CLI not installed on this Windows host).** All Part 01 functional builds, 33 tests, runtime checks, and all 5 runnable security checks (`architecture`, `secrets`, `dependencies`, `bundle-leakage`, `sbom`) passed. Ready for manual developer review before advancing to Part 02.
+**Completed and verified for the current defined scope (Part 01.1 Final Security Verification passed).** All functional checks (`pnpm install --frozen-lockfile`, `format:check`, `lint`, `typecheck`, `test` 35/35, fresh `build`), live runtime checks, and all 6 centralized security checks (`architecture`, `secrets`, `dependencies`, `static-analysis` via Semgrep `1.188.0`, `bundle-leakage`, `sbom`) passed with exit code `0` and **0 confirmed first-party vulnerabilities**. Ready for manual developer review and explicit approval to begin Part 02.
