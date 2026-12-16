@@ -4,7 +4,7 @@ This document describes the PostgreSQL, Docker Compose, Prisma 7 ORM, migration,
 
 ## 1. Local Docker Infrastructure (`docker-compose.yml`)
 
-- **Image**: `postgres:17.2-alpine` (explicitly pinned LTS version; no `latest` tag).
+- **Image**: `postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428` (explicitly pinned patched PostgreSQL 17 release and immutable digest; no `latest` tag).
 - **Container**: `stychco_postgres` on dedicated bridge network `stychco_network`.
 - **Port Binding**: `127.0.0.1:${POSTGRES_PORT:-5434}:5432` (localhost-only; defaults to `5434` to avoid conflicting with existing local services on `5432` or `5433`).
 - **Storage**: Persistent named volume `stychco_pgdata` (`pnpm db:down` stops/removes the container while preserving `stychco_pgdata`).
@@ -78,15 +78,22 @@ pnpm test
 ## 7. Backup & Restore
 
 ```powershell
-# Create timestamped custom-format dump + SHA-256 checksum in gitignored backups/
+# Create timestamped custom-format dump + SHA-256 checksum + snapshot manifest in gitignored backups/
 pnpm db:backup
 
-# Verify restore into a fresh isolated database (refuses to overwrite protected/existing DBs)
+# Verify restore into a fresh isolated database with full table, row-count, checksum, constraint, index, and migration parity
 pnpm db:restore -- --file=backups/<filename>.dump --target-db=stychco_restore_verify --drop-after-verify
 ```
 
-- Backups are stored in `backups/` (excluded from Git via `.gitignore`).
-- Production retention recommendation (Part 24): automated encrypted daily backups with 30-day retention, off-site replication, and monthly restoration drills.
+- Backups are stored in `backups/` (excluded from Git via `.gitignore`, written with `0600` POSIX permissions; protected by Windows user-profile NTFS ACLs locally).
+- Corrupted or tampered dumps are rejected before restore via `PGDMP` header and `.sha256` digest verification.
+- Restore refuses to overwrite protected (`postgres`, `stychco_dev`, `stychco_test`) or already-existing databases, and refuses execution when `NODE_ENV=production`.
+- **PostgreSQL Minor-Version Upgrade & Recovery Procedure (Tested in Part 02.1)**:
+  1. Run `pnpm db:backup` and verify the dump with `pnpm db:restore -- --file=backups/<latest>.dump --target-db=stychco_pre_upgrade_verify --drop-after-verify`.
+  2. Pull and record the exact digest of the target `postgres:17.x-alpine` image, update `docker-compose.yml`, and run `pnpm db:up` (preserves `stychco_pgdata`).
+  3. Verify `SELECT version();`, row counts, `pnpm db:check`, and `pnpm test`.
+  4. If rollback is ever required: pin the previous `postgres:17.x-alpine@sha256:...` digest, run `pnpm db:up`, or restore the pre-upgrade dump into a fresh database.
+- Production retention & encryption recommendation (Part 24): automated AES-256/KMS-encrypted daily backups with 30-day retention, off-site replication, and monthly restoration drills.
 
 ## 8. Development vs. Production Differences
 

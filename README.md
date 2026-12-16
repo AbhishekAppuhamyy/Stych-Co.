@@ -72,6 +72,7 @@ pnpm security:sast
 pnpm security:architecture
 pnpm security:bundle
 pnpm security:sbom
+pnpm security:containers
 ```
 
 ## Documentation
