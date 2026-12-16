@@ -27,6 +27,7 @@
     "security:architecture": "node security/scripts/architecture-check.mjs",
     "security:bundle": "node security/scripts/bundle-check.mjs",
     "security:sbom": "node security/scripts/sbom.mjs",
+    "security:containers": "node security/scripts/containers.mjs",
     "security:tests": "vitest run --config security/vitest.config.mjs",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",

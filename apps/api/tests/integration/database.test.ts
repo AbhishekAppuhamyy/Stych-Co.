@@ -152,4 +152,33 @@ describeWithDb("Isolated PostgreSQL integration & role security (stychco_test)",
       },
     });
   });
+
+  it("handles concurrent database queries cleanly across the connection pool", async () => {
+    const queries = Array.from(
+      { length: 15 },
+      (_, idx) => managed.prisma.$queryRaw<Array<{ n: number }>>`SELECT ${idx + 1}::int AS n`,
+    );
+    const results = await Promise.all(queries);
+
+    expect(results).toHaveLength(15);
+    expect(results.map((r) => r[0]?.n)).toEqual(Array.from({ length: 15 }, (_, idx) => idx + 1));
+  });
+
+  it("enforces migration role non-superuser restrictions and dev/test database isolation", async () => {
+    const devDbUrl = process.env.DATABASE_URL;
+    if (devDbUrl) {
+      expect(new URL(devDbUrl).pathname).toBe("/stychco_dev");
+      expect(new URL(testDbUrl!).pathname).toBe("/stychco_test");
+      expect(devDbUrl).not.toBe(testDbUrl);
+    }
+
+    const [migRole] = await managed.prisma.$queryRaw<
+      Array<{ rolname: string; rolsuper: boolean; rolcreatedb: boolean; rolcreaterole: boolean }>
+    >`SELECT rolname, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = 'stychco_migrator'`;
+
+    expect(migRole?.rolname).toBe("stychco_migrator");
+    expect(migRole?.rolsuper).toBe(false);
+    expect(migRole?.rolcreatedb).toBe(false);
+    expect(migRole?.rolcreaterole).toBe(false);
+  });
 });

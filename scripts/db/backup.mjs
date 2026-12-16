@@ -45,6 +45,88 @@ if (!adminPassword) {
   process.exit(1);
 }
 
+function queryScalar(database, sql) {
+  const res = spawnSync(
+    "docker",
+    [
+      "exec",
+      "-e",
+      `PGPASSWORD=${adminPassword}`,
+      CONTAINER,
+      "psql",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-U",
+      adminUser,
+      "-d",
+      database,
+      "-tAc",
+      sql,
+    ],
+    { cwd: ROOT, encoding: "utf8", shell: false },
+  );
+  if (res.status !== 0) {
+    throw new Error(`Snapshot query failed (exit ${res.status ?? 1})`);
+  }
+  return res.stdout.trim();
+}
+
+function collectDatabaseManifest(database) {
+  const tablesRaw = queryScalar(
+    database,
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name;",
+  );
+  const tables = tablesRaw ? tablesRaw.split(/\r?\n/).filter(Boolean) : [];
+
+  const rowCounts = {};
+  for (const tbl of tables) {
+    rowCounts[tbl] = Number.parseInt(
+      queryScalar(database, `SELECT count(*) FROM public."${tbl}";`),
+      10,
+    );
+  }
+
+  let metadataChecksum = null;
+  if (tables.includes("system_metadata")) {
+    const rowsCanonical = queryScalar(
+      database,
+      "SELECT key || '=' || value || '|' || COALESCE(description, '') FROM public.system_metadata ORDER BY key;",
+    );
+    metadataChecksum = crypto.createHash("sha256").update(rowsCanonical).digest("hex");
+  }
+
+  let migrations = [];
+  if (tables.includes("_prisma_migrations")) {
+    const migRaw = queryScalar(
+      database,
+      "SELECT migration_name FROM public._prisma_migrations WHERE finished_at IS NOT NULL ORDER BY migration_name;",
+    );
+    migrations = migRaw ? migRaw.split(/\r?\n/).filter(Boolean) : [];
+  }
+
+  const constraintCount = Number.parseInt(
+    queryScalar(
+      database,
+      "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema = 'public';",
+    ),
+    10,
+  );
+  const indexCount = Number.parseInt(
+    queryScalar(database, "SELECT count(*) FROM pg_indexes WHERE schemaname = 'public';"),
+    10,
+  );
+
+  return {
+    database,
+    tables,
+    rowCounts,
+    metadataChecksum,
+    migrations,
+    constraintCount,
+    indexCount,
+  };
+}
+
 fs.mkdirSync(BACKUP_DIR, { recursive: true });
 
 const stamp = new Date()
@@ -54,8 +136,11 @@ const stamp = new Date()
 const fileName = `${targetDb}_${stamp}.dump`;
 const outPath = path.join(BACKUP_DIR, fileName);
 const checksumPath = `${outPath}.sha256`;
+const manifestPath = `${outPath}.manifest.json`;
 
 console.log(`Creating PostgreSQL custom-format backup for database '${targetDb}'...`);
+
+const manifest = collectDatabaseManifest(targetDb);
 
 const dump = spawnSync(
   "docker",
@@ -97,12 +182,16 @@ if (
   process.exit(1);
 }
 
-fs.writeFileSync(outPath, dumpBuffer);
+fs.writeFileSync(outPath, dumpBuffer, { mode: 0o600 });
 
 const sha256 = crypto.createHash("sha256").update(dumpBuffer).digest("hex");
-fs.writeFileSync(checksumPath, `${sha256}  ${fileName}\n`, "utf8");
+fs.writeFileSync(checksumPath, `${sha256}  ${fileName}\n`, { encoding: "utf8", mode: 0o600 });
+fs.writeFileSync(
+  manifestPath,
+  `${JSON.stringify({ ...manifest, createdAt: new Date().toISOString(), sha256, bytes: dumpBuffer.length }, null, 2)}\n`,
+  { encoding: "utf8", mode: 0o600 },
+);
 
-// Verify archive readability with pg_restore --list
 const verify = spawnSync("docker", ["exec", "-i", CONTAINER, "pg_restore", "--list"], {
   cwd: ROOT,
   input: dumpBuffer,
@@ -116,5 +205,5 @@ if (verify.error || verify.status !== 0) {
 }
 
 console.log(
-  `Backup PASSED: backups/${fileName} (${dumpBuffer.length} bytes, sha256=${sha256.slice(0, 16)}...)`,
+  `Backup PASSED: backups/${fileName} (${dumpBuffer.length} bytes, ${manifest.tables.length} tables, ${manifest.migrations.length} migrations, sha256=${sha256.slice(0, 16)}...)`,
 );

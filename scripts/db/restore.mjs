@@ -82,6 +82,11 @@ if (!adminPassword) {
 }
 
 const dumpBuffer = fs.readFileSync(backupFile);
+if (dumpBuffer.length < 16 || dumpBuffer.subarray(0, 5).toString("ascii") !== "PGDMP") {
+  console.error("Archive integrity FAILED: file is not a valid PostgreSQL custom dump (PGDMP).");
+  process.exit(1);
+}
+
 const checksumPath = `${backupFile}.sha256`;
 if (fs.existsSync(checksumPath)) {
   const expected = fs.readFileSync(checksumPath, "utf8").trim().split(/\s+/)[0];
@@ -164,19 +169,94 @@ try {
     process.exit(restoreRes.status ?? 1);
   }
 
-  const verifyTables = runPsql(
+  const tablesRes = runPsql(
     targetDb,
-    "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';",
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name;",
   );
-  const tableCount = Number.parseInt(verifyTables.stdout.trim(), 10);
-  if (verifyTables.status !== 0 || Number.isNaN(tableCount)) {
+  if (tablesRes.status !== 0) {
     console.error("Restore verification query FAILED.");
     process.exit(1);
   }
+  const restoredTables = tablesRes.stdout.trim().split(/\r?\n/).filter(Boolean);
 
-  console.log(
-    `Restore PASSED into isolated database '${targetDb}' (${tableCount} public tables verified).`,
-  );
+  const manifestPath = `${backupFile}.manifest.json`;
+  if (fs.existsSync(manifestPath)) {
+    const expectedManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+
+    if (JSON.stringify(restoredTables) !== JSON.stringify(expectedManifest.tables)) {
+      console.error("Restore verification FAILED: restored table list does not match manifest.");
+      process.exit(1);
+    }
+
+    for (const [tbl, expectedCount] of Object.entries(expectedManifest.rowCounts ?? {})) {
+      const countRes = runPsql(targetDb, `SELECT count(*) FROM public."${tbl}";`);
+      const actualCount = Number.parseInt(countRes.stdout.trim(), 10);
+      if (actualCount !== expectedCount) {
+        console.error(
+          `Restore verification FAILED: table '${tbl}' row count ${actualCount} != expected ${expectedCount}.`,
+        );
+        process.exit(1);
+      }
+    }
+
+    if (expectedManifest.metadataChecksum && restoredTables.includes("system_metadata")) {
+      const rowsRes = runPsql(
+        targetDb,
+        "SELECT key || '=' || value || '|' || COALESCE(description, '') FROM public.system_metadata ORDER BY key;",
+      );
+      const actualHash = crypto.createHash("sha256").update(rowsRes.stdout.trim()).digest("hex");
+      if (actualHash !== expectedManifest.metadataChecksum) {
+        console.error("Restore verification FAILED: deterministic record checksum mismatch.");
+        process.exit(1);
+      }
+    }
+
+    if (
+      Array.isArray(expectedManifest.migrations) &&
+      restoredTables.includes("_prisma_migrations")
+    ) {
+      const migRes = runPsql(
+        targetDb,
+        "SELECT migration_name FROM public._prisma_migrations WHERE finished_at IS NOT NULL ORDER BY migration_name;",
+      );
+      const restoredMigs = migRes.stdout.trim().split(/\r?\n/).filter(Boolean);
+      if (JSON.stringify(restoredMigs) !== JSON.stringify(expectedManifest.migrations)) {
+        console.error("Restore verification FAILED: migration history mismatch.");
+        process.exit(1);
+      }
+    }
+
+    const constraintCount = Number.parseInt(
+      runPsql(
+        targetDb,
+        "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema = 'public';",
+      ).stdout.trim(),
+      10,
+    );
+    const indexCount = Number.parseInt(
+      runPsql(
+        targetDb,
+        "SELECT count(*) FROM pg_indexes WHERE schemaname = 'public';",
+      ).stdout.trim(),
+      10,
+    );
+
+    if (
+      constraintCount !== expectedManifest.constraintCount ||
+      indexCount !== expectedManifest.indexCount
+    ) {
+      console.error("Restore verification FAILED: constraint or index count mismatch.");
+      process.exit(1);
+    }
+
+    console.log(
+      `Restore PASSED with full manifest parity (${restoredTables.length} tables, ${constraintCount} constraints, ${indexCount} indexes, record checksum & migration history matched).`,
+    );
+  } else {
+    console.log(
+      `Restore PASSED into isolated database '${targetDb}' (${restoredTables.length} public tables verified).`,
+    );
+  }
 } finally {
   if (dropAfterVerify) {
     runPsql("postgres", `DROP DATABASE IF EXISTS "${targetDb}";`);

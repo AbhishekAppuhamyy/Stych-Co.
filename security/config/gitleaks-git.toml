@@ -1,0 +1,12 @@
+title = "stych&co Gitleaks Git History Configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Strict Git-history allowlist limited to lockfile hashes and generated report directories"
+paths = [
+  '''^pnpm-lock\.yaml$''',
+  '''^security/reports/''',
+  '''^sbom/''',
+]

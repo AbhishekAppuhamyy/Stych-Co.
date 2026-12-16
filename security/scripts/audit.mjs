@@ -12,6 +12,7 @@ const checks = [
   { name: "static-analysis", script: "security/scripts/static-analysis.mjs" },
   { name: "bundle-leakage", script: "security/scripts/bundle-check.mjs" },
   { name: "sbom", script: "security/scripts/sbom.mjs" },
+  { name: "containers", script: "security/scripts/containers.mjs" },
 ];
 
 const results = [];
