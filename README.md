@@ -2,7 +2,7 @@
 
 Production-grade e-commerce platform monorepo for **stych&co**.
 
-> **Current Status:** Stage 01 — Part 01 (Project Initialization, Architecture and Security Foundation).
+> **Current Status:** Stage 01 — Part 02 (PostgreSQL, Prisma 7 and Docker Infrastructure) completed.
 
 ## Architecture
 
@@ -48,6 +48,20 @@ pnpm test
 pnpm build
 ```
 
+### Database commands (Part 02)
+
+```bash
+pnpm db:up              # Start local PostgreSQL container (127.0.0.1:5434)
+pnpm db:down            # Stop container (preserves stychco_pgdata volume)
+pnpm db:status          # Inspect container health
+pnpm db:generate        # Generate Prisma Client
+pnpm db:validate        # Validate Prisma schema
+pnpm db:migrate:deploy  # Apply migrations non-interactively
+pnpm db:seed            # Run idempotent development seed
+pnpm db:backup          # Create verified timestamped dump in backups/
+pnpm db:check           # Run Docker, health, schema, and migration checks
+```
+
 ### Security commands
 
 ```bash
@@ -63,6 +77,7 @@ pnpm security:sbom
 ## Documentation
 
 - Architecture: [`docs/architecture/overview.md`](docs/architecture/overview.md), [`docs/architecture/tech-stack.md`](docs/architecture/tech-stack.md), [`docs/architecture/file-structure.md`](docs/architecture/file-structure.md)
+- Database & Infrastructure: [`docs/database/README.md`](docs/database/README.md)
 - Development: [`docs/development/roadmap.md`](docs/development/roadmap.md), [`docs/development/standards.md`](docs/development/standards.md)
 - 3D Experience Plan: [`docs/design/3d-experience.md`](docs/design/3d-experience.md)
 - Security Policy & Audits: [`SECURITY.md`](SECURITY.md), [`docs/security/security-policy.md`](docs/security/security-policy.md)

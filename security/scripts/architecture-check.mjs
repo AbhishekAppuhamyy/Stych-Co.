@@ -46,20 +46,31 @@ const apiImportPatterns = [
   /from\s+["'][^"']*apps\/api(?:\/[^"']*)?["']/,
   /from\s+["']\.\.\/.*\/api\/src/,
   /require\s*\(\s*["']@stychco\/api(?:\/[^"']*)?["']\s*\)/,
+  /from\s+["'](@prisma\/client|@prisma\/adapter-pg|prisma|pg)["']/,
 ];
+
+const forbiddenFrontendDeps = new Set([
+  "@stychco/api",
+  "@prisma/client",
+  "@prisma/adapter-pg",
+  "prisma",
+  "pg",
+]);
 
 for (const appRoot of frontendRoots) {
   const pkgPath = path.join(ROOT, appRoot, "package.json");
   if (fs.existsSync(pkgPath)) {
     const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
     const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
-    if ("@stychco/api" in allDeps) {
-      report(
-        "HIGH",
-        "FRONTEND_API_DEPENDENCY",
-        `${appRoot}/package.json`,
-        "Frontend declares dependency on @stychco/api.",
-      );
+    for (const dep of forbiddenFrontendDeps) {
+      if (dep in allDeps) {
+        report(
+          "HIGH",
+          "FRONTEND_BACKEND_DEPENDENCY",
+          `${appRoot}/package.json`,
+          `Frontend declares forbidden server-only dependency '${dep}'.`,
+        );
+      }
     }
   }
 

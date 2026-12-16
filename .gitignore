@@ -42,12 +42,17 @@ test-results/
 *.jks
 *.keystore
 
-# Local database dumps and artifacts
+# Local database dumps, backups, and artifacts
 *.sql
 *.dump
 *.bak
 *.sqlite
 *.sqlite3
+backups/
+!apps/api/prisma/migrations/**/*.sql
+
+# Generated Prisma Client output
+apps/api/src/generated/
 
 # Logs and temporary files
 *.log

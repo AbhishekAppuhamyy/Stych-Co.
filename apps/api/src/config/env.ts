@@ -5,7 +5,12 @@ const DEV_DEFAULTS = {
   PORT: "5000",
   STOREFRONT_URL: "http://localhost:3000",
   ADMIN_URL: "http://localhost:5173",
+  DB_POOL_MAX: "10",
+  DB_CONNECTION_TIMEOUT_MS: "5000",
+  DB_STATEMENT_TIMEOUT_MS: "30000",
 } as const;
+
+export type LogLevel = "debug" | "info" | "warn" | "error" | "fatal";
 
 function isLoopbackHost(hostname: string): boolean {
   return (
@@ -77,12 +82,65 @@ function validateOriginUrl(
   return parsed.origin;
 }
 
+function validatePostgresUrl(
+  value: string,
+  nodeEnv: "development" | "test" | "production",
+  ctx: z.RefinementCtx,
+): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "must be a valid PostgreSQL connection URL",
+    });
+    return z.NEVER;
+  }
+
+  if (parsed.protocol !== "postgresql:" && parsed.protocol !== "postgres:") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "must use postgresql:// or postgres:// protocol",
+    });
+    return z.NEVER;
+  }
+
+  if (!parsed.hostname || !parsed.pathname || parsed.pathname === "/") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "must include hostname and database name",
+    });
+    return z.NEVER;
+  }
+
+  if (nodeEnv === "production") {
+    const sslMode = parsed.searchParams.get("sslmode");
+    if (sslMode === "disable") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "must not set sslmode=disable in production",
+      });
+      return z.NEVER;
+    }
+  }
+
+  return value;
+}
+
 export interface EnvConfig {
   NODE_ENV: "development" | "test" | "production";
   HOST: string;
   PORT: number;
   STOREFRONT_URL: string;
   ADMIN_URL: string;
+  LOG_LEVEL: LogLevel;
+  DATABASE_URL?: string | undefined;
+  MIGRATION_DATABASE_URL?: string | undefined;
+  TEST_DATABASE_URL?: string | undefined;
+  DB_POOL_MAX: number;
+  DB_CONNECTION_TIMEOUT_MS: number;
+  DB_STATEMENT_TIMEOUT_MS: number;
 }
 
 export class EnvValidationError extends Error {
@@ -114,29 +172,86 @@ export function loadEnv(rawEnv: NodeJS.ProcessEnv = process.env): EnvConfig {
     PORT: rawEnv.PORT ?? (isProd ? undefined : DEV_DEFAULTS.PORT),
     STOREFRONT_URL: rawEnv.STOREFRONT_URL ?? (isProd ? undefined : DEV_DEFAULTS.STOREFRONT_URL),
     ADMIN_URL: rawEnv.ADMIN_URL ?? (isProd ? undefined : DEV_DEFAULTS.ADMIN_URL),
+    LOG_LEVEL: rawEnv.LOG_LEVEL ?? (nodeEnv === "test" ? "error" : "info"),
+    DATABASE_URL: rawEnv.DATABASE_URL?.trim() || undefined,
+    MIGRATION_DATABASE_URL: rawEnv.MIGRATION_DATABASE_URL?.trim() || undefined,
+    TEST_DATABASE_URL: rawEnv.TEST_DATABASE_URL?.trim() || undefined,
+    DB_POOL_MAX: rawEnv.DB_POOL_MAX ?? DEV_DEFAULTS.DB_POOL_MAX,
+    DB_CONNECTION_TIMEOUT_MS:
+      rawEnv.DB_CONNECTION_TIMEOUT_MS ?? DEV_DEFAULTS.DB_CONNECTION_TIMEOUT_MS,
+    DB_STATEMENT_TIMEOUT_MS: rawEnv.DB_STATEMENT_TIMEOUT_MS ?? DEV_DEFAULTS.DB_STATEMENT_TIMEOUT_MS,
   };
 
-  const schema = z.object({
-    NODE_ENV: z.enum(["development", "test", "production"]),
-    HOST: z
-      .string({ error: "is required" })
-      .trim()
-      .min(1, "must not be empty")
-      .refine((host) => !/\s/.test(host), "must not contain whitespace"),
-    PORT: z
-      .string({ error: "is required" })
-      .regex(/^\d+$/, "must be a positive integer")
-      .transform((val) => Number.parseInt(val, 10))
-      .refine((port) => port >= 1 && port <= 65535, "must be between 1 and 65535"),
-    STOREFRONT_URL: z
-      .string({ error: "is required" })
-      .trim()
-      .transform((val, ctx) => validateOriginUrl(val, nodeEnv, ctx)),
-    ADMIN_URL: z
-      .string({ error: "is required" })
-      .trim()
-      .transform((val, ctx) => validateOriginUrl(val, nodeEnv, ctx)),
-  });
+  const optionalPgUrl = z
+    .string()
+    .transform((val, ctx) => validatePostgresUrl(val, nodeEnv, ctx))
+    .optional();
+
+  const schema = z
+    .object({
+      NODE_ENV: z.enum(["development", "test", "production"]),
+      HOST: z
+        .string({ error: "is required" })
+        .trim()
+        .min(1, "must not be empty")
+        .refine((host) => !/\s/.test(host), "must not contain whitespace"),
+      PORT: z
+        .string({ error: "is required" })
+        .regex(/^\d+$/, "must be a positive integer")
+        .transform((val) => Number.parseInt(val, 10))
+        .refine((port) => port >= 1 && port <= 65535, "must be between 1 and 65535"),
+      STOREFRONT_URL: z
+        .string({ error: "is required" })
+        .trim()
+        .transform((val, ctx) => validateOriginUrl(val, nodeEnv, ctx)),
+      ADMIN_URL: z
+        .string({ error: "is required" })
+        .trim()
+        .transform((val, ctx) => validateOriginUrl(val, nodeEnv, ctx)),
+      LOG_LEVEL: z.enum(["debug", "info", "warn", "error", "fatal"]),
+      DATABASE_URL: isProd
+        ? z
+            .string({ error: "is required in production" })
+            .transform((val, ctx) => validatePostgresUrl(val, nodeEnv, ctx))
+        : optionalPgUrl,
+      MIGRATION_DATABASE_URL: optionalPgUrl,
+      TEST_DATABASE_URL: optionalPgUrl,
+      DB_POOL_MAX: z
+        .string()
+        .regex(/^\d+$/, "must be a positive integer")
+        .transform((val) => Number.parseInt(val, 10))
+        .refine((n) => n >= 1 && n <= 100, "must be between 1 and 100"),
+      DB_CONNECTION_TIMEOUT_MS: z
+        .string()
+        .regex(/^\d+$/, "must be a positive integer")
+        .transform((val) => Number.parseInt(val, 10))
+        .refine((n) => n >= 500 && n <= 30_000, "must be between 500 and 30000"),
+      DB_STATEMENT_TIMEOUT_MS: z
+        .string()
+        .regex(/^\d+$/, "must be a positive integer")
+        .transform((val) => Number.parseInt(val, 10))
+        .refine((n) => n >= 1_000 && n <= 120_000, "must be between 1000 and 120000"),
+    })
+    .superRefine((data, ctx) => {
+      if (data.NODE_ENV === "production" && data.TEST_DATABASE_URL) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["TEST_DATABASE_URL"],
+          message: "must not be configured in production",
+        });
+      }
+      if (
+        data.DATABASE_URL &&
+        data.TEST_DATABASE_URL &&
+        data.DATABASE_URL === data.TEST_DATABASE_URL
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["TEST_DATABASE_URL"],
+          message: "must be isolated from DATABASE_URL",
+        });
+      }
+    });
 
   const parsed = schema.safeParse(candidate);
   if (!parsed.success) {

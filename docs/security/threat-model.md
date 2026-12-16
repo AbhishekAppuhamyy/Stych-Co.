@@ -12,14 +12,14 @@ In Part 01, the active attack surface consists of:
 
 ## Trust Boundaries
 
-| Boundary                         | Untrusted Side                                   | Trusted Side       | Enforcement Mechanism                                                                       |
-| -------------------------------- | ------------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------- |
-| TB-1: Browser → Storefront       | Public internet user                             | `apps/web`         | Independent HTTP security headers (CSP, XFO, XCTO, COOP, CORP, HSTS)                        |
-| TB-2: Browser → Admin            | Staff browser / internet                         | `apps/admin`       | Separate origin/app, strict CSP, `no-store`, future MFA + backend RBAC                      |
-| TB-3: Frontends → API            | `apps/web`, `apps/admin`, arbitrary HTTP clients | `apps/api`         | Explicit CORS allowlist, Helmet, body size limit (`16kb`), rate limiting, Zod validation    |
-| TB-4: Workspace Package Boundary | Frontend bundles                                 | Backend code & env | `security/scripts/architecture-check.mjs`, `bundle-check.mjs`, no `@stychco/api` imports    |
-| TB-5: API → Database _(Part 02)_ | API runtime                                      | PostgreSQL         | Planned: least-privilege DB role, TLS, Prisma parameterized queries                         |
-| TB-6: API → PayHere _(Part 19)_  | External webhook callbacks                       | `apps/api`         | Planned: cryptographic callback verification, amount/currency/order validation, idempotency |
+| Boundary                         | Untrusted Side                                   | Trusted Side                    | Enforcement Mechanism                                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TB-1: Browser → Storefront       | Public internet user                             | `apps/web`                      | Independent HTTP security headers (CSP, XFO, XCTO, COOP, CORP, HSTS)                                                                                                       |
+| TB-2: Browser → Admin            | Staff browser / internet                         | `apps/admin`                    | Separate origin/app, strict CSP, `no-store`, future MFA + backend RBAC                                                                                                     |
+| TB-3: Frontends → API            | `apps/web`, `apps/admin`, arbitrary HTTP clients | `apps/api`                      | Explicit CORS allowlist, Helmet, body size limit (`16kb`), rate limiting, Zod validation                                                                                   |
+| TB-4: Workspace Package Boundary | Frontend bundles                                 | Backend code & env              | `security/scripts/architecture-check.mjs`, `bundle-check.mjs`, no `@stychco/api` imports                                                                                   |
+| TB-5: API → Database             | API runtime                                      | PostgreSQL (`stychco_postgres`) | Implemented (Part 02): least-privilege `stychco_app` role (non-superuser, no DDL), parameterized Prisma queries, isolated `stychco_test`, prod `sslmode=disable` rejection |
+| TB-6: API → PayHere _(Part 19)_  | External webhook callbacks                       | `apps/api`                      | Planned: cryptographic callback verification, amount/currency/order validation, idempotency                                                                                |
 
 ## Key Threats & Mitigations
 

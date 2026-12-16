@@ -27,7 +27,22 @@
     "security:architecture": "node security/scripts/architecture-check.mjs",
     "security:bundle": "node security/scripts/bundle-check.mjs",
     "security:sbom": "node security/scripts/sbom.mjs",
-    "security:tests": "vitest run --config security/vitest.config.mjs"
+    "security:tests": "vitest run --config security/vitest.config.mjs",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:status": "docker compose ps",
+    "db:logs": "docker compose logs --tail=100 postgres",
+    "db:generate": "pnpm --filter @stychco/api db:generate",
+    "db:validate": "pnpm --filter @stychco/api db:validate",
+    "db:migrate": "pnpm --filter @stychco/api db:migrate",
+    "db:migrate:deploy": "pnpm --filter @stychco/api db:migrate:deploy",
+    "db:migrate:status": "pnpm --filter @stychco/api db:migrate:status",
+    "db:seed": "pnpm --filter @stychco/api db:seed",
+    "db:studio": "pnpm --filter @stychco/api db:studio",
+    "db:backup": "node scripts/db/backup.mjs",
+    "db:restore": "node scripts/db/restore.mjs",
+    "db:test": "pnpm --filter @stychco/api test",
+    "db:check": "node scripts/db/check.mjs"
   },
   "devDependencies": {
     "prettier": "^3.10.2",

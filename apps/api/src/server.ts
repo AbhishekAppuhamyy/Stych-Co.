@@ -1,7 +1,10 @@
+import "dotenv/config";
 import http from "node:http";
 import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
 import { EnvValidationError, loadEnv, type EnvConfig } from "./config/env.js";
+import { createLogger, redactConnectionStrings } from "./lib/logger.js";
+import { getOrCreateManagedPrismaClient, type ManagedPrismaClient } from "./lib/prisma.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -13,7 +16,25 @@ export interface RunningServer {
 
 export async function startServer(rawEnv: NodeJS.ProcessEnv = process.env): Promise<RunningServer> {
   const env = loadEnv(rawEnv);
-  const app = createApp(env);
+  const logger = createLogger({ level: env.LOG_LEVEL, environment: env.NODE_ENV });
+
+  let managedDb: ManagedPrismaClient | undefined;
+  if (env.DATABASE_URL) {
+    managedDb = getOrCreateManagedPrismaClient(
+      {
+        connectionString: env.DATABASE_URL,
+        poolMax: env.DB_POOL_MAX,
+        connectionTimeoutMs: env.DB_CONNECTION_TIMEOUT_MS,
+        statementTimeoutMs: env.DB_STATEMENT_TIMEOUT_MS,
+      },
+      env.NODE_ENV,
+    );
+  }
+
+  const app = createApp(env, {
+    logger,
+    ...(managedDb ? { checkDatabaseReadiness: () => managedDb.checkReadiness(2_000) } : {}),
+  });
   const server = http.createServer(app);
 
   server.keepAliveTimeout = 65_000;
@@ -36,15 +57,14 @@ export async function startServer(rawEnv: NodeJS.ProcessEnv = process.env): Prom
     server.listen(env.PORT, env.HOST);
   });
 
-  console.info(
-    JSON.stringify({
-      level: "info",
+  logger.info(
+    {
       event: "server_started",
-      service: "stychco-api",
       host: env.HOST,
       port: env.PORT,
-      environment: env.NODE_ENV,
-    }),
+      databaseConfigured: Boolean(managedDb),
+    },
+    "stychco-api server started",
   );
 
   let shuttingDown = false;
@@ -55,31 +75,31 @@ export async function startServer(rawEnv: NodeJS.ProcessEnv = process.env): Prom
     }
     shuttingDown = true;
 
-    console.info(
-      JSON.stringify({
-        level: "info",
-        event: "server_shutting_down",
-        service: "stychco-api",
-        signal,
-      }),
-    );
+    logger.info({ event: "server_shutting_down", signal }, "stychco-api server shutting down");
 
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        server.closeAllConnections();
-        reject(new Error("Graceful shutdown timed out"));
-      }, SHUTDOWN_TIMEOUT_MS);
-      timer.unref();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          server.closeAllConnections();
+          reject(new Error("Graceful shutdown timed out"));
+        }, SHUTDOWN_TIMEOUT_MS);
+        timer.unref();
 
-      server.close((err) => {
-        clearTimeout(timer);
-        if (err) {
-          reject(err);
-          return;
-        }
-        resolve();
+        server.close((err) => {
+          clearTimeout(timer);
+          if (err) {
+            reject(err);
+            return;
+          }
+          resolve();
+        });
       });
-    });
+    } finally {
+      if (managedDb) {
+        await managedDb.disconnect();
+        logger.info({ event: "database_disconnected" }, "Database connection pool closed");
+      }
+    }
   };
 
   return { server, env, shutdown };
@@ -101,7 +121,10 @@ if (isMainModule()) {
             process.exit(0);
           })
           .catch((error: unknown) => {
-            const message = error instanceof Error ? error.message : "Unknown shutdown error";
+            const message =
+              error instanceof Error
+                ? redactConnectionStrings(error.message)
+                : "Unknown shutdown error";
             console.error(
               JSON.stringify({
                 level: "error",
@@ -130,7 +153,7 @@ if (isMainModule()) {
           level: "error",
           event: "server_startup_failed",
           service: "stychco-api",
-          message,
+          message: redactConnectionStrings(message),
         }),
       );
       process.exit(1);

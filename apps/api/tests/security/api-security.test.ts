@@ -1,6 +1,6 @@
 import express from "express";
 import request from "supertest";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createApp } from "../../src/app.js";
 import { loadEnv } from "../../src/config/env.js";
 import { errorHandler } from "../../src/middleware/errorHandler.js";
@@ -13,6 +13,7 @@ const prodEnv = loadEnv({
   PORT: "5050",
   STOREFRONT_URL: "https://stychandco.lk",
   ADMIN_URL: "https://admin.stychandco.lk",
+  DATABASE_URL: "postgresql://stychco_app:synthetic@db.internal:5432/stychco_prod?sslmode=require",
 });
 
 describe("API HTTP security controls", () => {
@@ -136,9 +137,7 @@ describe("API HTTP security controls", () => {
     });
   });
 
-  it("starts, shuts down gracefully, and fails cleanly on port conflict without false startup logs", async () => {
-    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-
+  it("starts, shuts down gracefully, and fails cleanly on port conflict", async () => {
     const running = await startServer({
       NODE_ENV: "test",
       HOST: "127.0.0.1",
@@ -148,9 +147,6 @@ describe("API HTTP security controls", () => {
     });
 
     try {
-      expect(infoSpy).toHaveBeenCalledTimes(1);
-      infoSpy.mockClear();
-
       await expect(
         startServer({
           NODE_ENV: "test",
@@ -160,11 +156,8 @@ describe("API HTTP security controls", () => {
           ADMIN_URL: "http://localhost:5173",
         }),
       ).rejects.toThrow();
-
-      expect(infoSpy).not.toHaveBeenCalled();
     } finally {
       await running.shutdown("TEST");
-      infoSpy.mockRestore();
     }
   });
 });

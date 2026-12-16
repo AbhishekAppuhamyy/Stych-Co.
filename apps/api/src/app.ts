@@ -9,23 +9,33 @@ import cors from "cors";
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
+import type { Logger } from "pino";
 import type { EnvConfig } from "./config/env.js";
+import { createLogger } from "./lib/logger.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFoundHandler } from "./middleware/notFound.js";
+import { createRequestContextMiddleware } from "./middleware/requestId.js";
+import { createHealthRouter, type ReadinessChecker } from "./routes/health.routes.js";
 import { createApiV1Router } from "./routes/index.js";
 
 export interface CreateAppOptions {
   enableRateLimit?: boolean;
   rateLimitMax?: number;
+  logger?: Logger;
+  checkDatabaseReadiness?: ReadinessChecker;
 }
 
 export function createApp(env: EnvConfig, options: CreateAppOptions = {}): Express {
   const app = express();
   const isProduction = env.NODE_ENV === "production";
   const allowedOrigins = new Set<string>([env.STOREFRONT_URL, env.ADMIN_URL]);
+  const logger =
+    options.logger ?? createLogger({ level: env.LOG_LEVEL, environment: env.NODE_ENV });
 
   app.disable("x-powered-by");
   app.set("trust proxy", false);
+
+  app.use(createRequestContextMiddleware(logger));
 
   app.use(
     helmet({
@@ -111,6 +121,7 @@ export function createApp(env: EnvConfig, options: CreateAppOptions = {}): Expre
     });
   });
 
+  app.use("/health", createHealthRouter(options.checkDatabaseReadiness));
   app.use(API_VERSION_PREFIX, createApiV1Router());
 
   app.use(notFoundHandler);

@@ -14,7 +14,11 @@ const targets = [
 const forbiddenMarkers = [
   "STOREFRONT_URL",
   "ADMIN_URL",
+  "DATABASE_URL",
+  "MIGRATION_DATABASE_URL",
+  "POSTGRES_APP_PASSWORD",
   "express-rate-limit",
+  "@prisma/client",
   "apps/api/src",
   ...(process.env.STYCHCO_SYNTHETIC_LEAK_MARKER ? [process.env.STYCHCO_SYNTHETIC_LEAK_MARKER] : []),
 ];

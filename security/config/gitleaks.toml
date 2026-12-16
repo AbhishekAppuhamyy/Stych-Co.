@@ -14,4 +14,7 @@ paths = [
   '''^apps/web/\.next/prerender-manifest\.json$''',
   '''^apps/web/\.next/server/preview-props\.json$''',
   '''^apps/web/\.next/server/server-reference-manifest\.json$''',
+  '''^\.env$''',
+  '''^apps/(web|api|admin)/\.env(\.local)?$''',
+  '''^backups/''',
 ]

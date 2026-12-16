@@ -28,13 +28,16 @@ describe("Repository configuration security", () => {
     expect(turbo.tasks.test.cache).toBe(false);
   });
 
-  it("keeps .env.example files free of real or database/payment credentials in Part 01", () => {
-    const envFiles = ["apps/web/.env.example", "apps/admin/.env.example", "apps/api/.env.example"];
-
-    for (const rel of envFiles) {
+  it("keeps frontend .env.example files free of database or backend secrets and API .env.example free of future auth/payment secrets", () => {
+    for (const rel of ["apps/web/.env.example", "apps/admin/.env.example"]) {
       const content = fs.readFileSync(path.join(ROOT, rel), "utf8");
-      expect(content).not.toMatch(/DATABASE_URL|JWT_SECRET|PAYHERE|CLOUDINARY|RESEND/i);
+      expect(content).not.toMatch(/DATABASE_URL|POSTGRES_|JWT_SECRET|PAYHERE|CLOUDINARY|RESEND/i);
     }
+
+    const apiEnv = fs.readFileSync(path.join(ROOT, "apps/api/.env.example"), "utf8");
+    expect(apiEnv).toContain("DATABASE_URL=");
+    expect(apiEnv).toContain("CHANGE_ME_");
+    expect(apiEnv).not.toMatch(/JWT_SECRET|PAYHERE|CLOUDINARY|RESEND/i);
   });
 
   it("restricts pnpm install-script execution via explicit allowBuilds allowlist", () => {

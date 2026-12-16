@@ -1,0 +1,67 @@
+name: stych-and-co
+
+services:
+  postgres:
+    image: postgres:17.2-alpine
+    container_name: stychco_postgres
+    restart: unless-stopped
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?POSTGRES_ADMIN_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-stychco_dev}
+      POSTGRES_TEST_DB: ${POSTGRES_TEST_DB:-stychco_test}
+      POSTGRES_MIGRATION_USER: ${POSTGRES_MIGRATION_USER:-stychco_migrator}
+      POSTGRES_MIGRATION_PASSWORD: ${POSTGRES_MIGRATION_PASSWORD:?POSTGRES_MIGRATION_PASSWORD is required}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-stychco_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is required}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+      TZ: UTC
+    command:
+      - postgres
+      - -c
+      - timezone=UTC
+      - -c
+      - max_connections=100
+      - -c
+      - idle_in_transaction_session_timeout=60000
+      - -c
+      - statement_timeout=30000
+      - -c
+      - log_min_duration_statement=1000
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - stychco_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - stychco_network
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -p 5432 -U ${POSTGRES_ADMIN_USER} -d ${POSTGRES_DB:-stychco_dev}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  stychco_pgdata:
+    name: stychco_pgdata
+
+networks:
+  stychco_network:
+    name: stychco_network
+    driver: bridge
