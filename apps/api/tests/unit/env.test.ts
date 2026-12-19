@@ -18,6 +18,15 @@ describe("API environment configuration validation", () => {
       DB_POOL_MAX: 10,
       DB_CONNECTION_TIMEOUT_MS: 5000,
       DB_STATEMENT_TIMEOUT_MS: 30000,
+      MFA_ENCRYPTION_KEY: undefined,
+      MFA_ENCRYPTION_KEY_VERSION: "v1",
+      CUSTOMER_SESSION_IDLE_HOURS: 24,
+      CUSTOMER_SESSION_ABSOLUTE_DAYS: 7,
+      CUSTOMER_SESSION_REMEMBER_DAYS: 30,
+      ADMIN_SESSION_IDLE_MINUTES: 30,
+      ADMIN_SESSION_ABSOLUTE_HOURS: 8,
+      EMAIL_VERIFICATION_TTL_HOURS: 24,
+      PASSWORD_RESET_TTL_MINUTES: 30,
     });
   });
 
@@ -30,6 +39,7 @@ describe("API environment configuration validation", () => {
       ADMIN_URL: "https://admin.stychandco.lk",
       DATABASE_URL:
         "postgresql://stychco_app:synthetic_pass@db.internal:5432/stychco_prod?sslmode=require",
+      MFA_ENCRYPTION_KEY: "a".repeat(64),
     });
 
     expect(config).toMatchObject({
@@ -40,6 +50,7 @@ describe("API environment configuration validation", () => {
       ADMIN_URL: "https://admin.stychandco.lk",
       LOG_LEVEL: "info",
       DB_POOL_MAX: 10,
+      MFA_ENCRYPTION_KEY_VERSION: "v1",
     });
   });
 
@@ -155,5 +166,33 @@ describe("API environment configuration validation", () => {
     expect(() => loadEnv({ NODE_ENV: "development", DB_POOL_MAX: "0" })).toThrow(
       EnvValidationError,
     );
+  });
+
+  it("enforces MFA_ENCRYPTION_KEY in production and rejects malformed keys without leaking them", () => {
+    expect(() =>
+      loadEnv({
+        NODE_ENV: "production",
+        HOST: "0.0.0.0",
+        PORT: "8080",
+        STOREFRONT_URL: "https://stychandco.lk",
+        ADMIN_URL: "https://admin.stychandco.lk",
+        DATABASE_URL:
+          "postgresql://stychco_app:synthetic_pass@db.internal:5432/stychco_prod?sslmode=require",
+      }),
+    ).toThrow(EnvValidationError);
+
+    let caught: unknown;
+    try {
+      loadEnv({
+        NODE_ENV: "development",
+        MFA_ENCRYPTION_KEY: "SYNTHETIC_BAD_MFA_KEY_VALUE_1234",
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(EnvValidationError);
+    expect((caught as Error).message).toContain("MFA_ENCRYPTION_KEY");
+    expect((caught as Error).message).not.toContain("SYNTHETIC_BAD_MFA_KEY_VALUE_1234");
   });
 });

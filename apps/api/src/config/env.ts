@@ -8,6 +8,14 @@ const DEV_DEFAULTS = {
   DB_POOL_MAX: "10",
   DB_CONNECTION_TIMEOUT_MS: "5000",
   DB_STATEMENT_TIMEOUT_MS: "30000",
+  MFA_ENCRYPTION_KEY_VERSION: "v1",
+  CUSTOMER_SESSION_IDLE_HOURS: "24",
+  CUSTOMER_SESSION_ABSOLUTE_DAYS: "7",
+  CUSTOMER_SESSION_REMEMBER_DAYS: "30",
+  ADMIN_SESSION_IDLE_MINUTES: "30",
+  ADMIN_SESSION_ABSOLUTE_HOURS: "8",
+  EMAIL_VERIFICATION_TTL_HOURS: "24",
+  PASSWORD_RESET_TTL_MINUTES: "30",
 } as const;
 
 export type LogLevel = "debug" | "info" | "warn" | "error" | "fatal";
@@ -141,6 +149,15 @@ export interface EnvConfig {
   DB_POOL_MAX: number;
   DB_CONNECTION_TIMEOUT_MS: number;
   DB_STATEMENT_TIMEOUT_MS: number;
+  MFA_ENCRYPTION_KEY?: string | undefined;
+  MFA_ENCRYPTION_KEY_VERSION: string;
+  CUSTOMER_SESSION_IDLE_HOURS: number;
+  CUSTOMER_SESSION_ABSOLUTE_DAYS: number;
+  CUSTOMER_SESSION_REMEMBER_DAYS: number;
+  ADMIN_SESSION_IDLE_MINUTES: number;
+  ADMIN_SESSION_ABSOLUTE_HOURS: number;
+  EMAIL_VERIFICATION_TTL_HOURS: number;
+  PASSWORD_RESET_TTL_MINUTES: number;
 }
 
 export class EnvValidationError extends Error {
@@ -180,12 +197,40 @@ export function loadEnv(rawEnv: NodeJS.ProcessEnv = process.env): EnvConfig {
     DB_CONNECTION_TIMEOUT_MS:
       rawEnv.DB_CONNECTION_TIMEOUT_MS ?? DEV_DEFAULTS.DB_CONNECTION_TIMEOUT_MS,
     DB_STATEMENT_TIMEOUT_MS: rawEnv.DB_STATEMENT_TIMEOUT_MS ?? DEV_DEFAULTS.DB_STATEMENT_TIMEOUT_MS,
+    MFA_ENCRYPTION_KEY: rawEnv.MFA_ENCRYPTION_KEY?.trim() || undefined,
+    MFA_ENCRYPTION_KEY_VERSION:
+      rawEnv.MFA_ENCRYPTION_KEY_VERSION?.trim() || DEV_DEFAULTS.MFA_ENCRYPTION_KEY_VERSION,
+    CUSTOMER_SESSION_IDLE_HOURS:
+      rawEnv.CUSTOMER_SESSION_IDLE_HOURS ?? DEV_DEFAULTS.CUSTOMER_SESSION_IDLE_HOURS,
+    CUSTOMER_SESSION_ABSOLUTE_DAYS:
+      rawEnv.CUSTOMER_SESSION_ABSOLUTE_DAYS ?? DEV_DEFAULTS.CUSTOMER_SESSION_ABSOLUTE_DAYS,
+    CUSTOMER_SESSION_REMEMBER_DAYS:
+      rawEnv.CUSTOMER_SESSION_REMEMBER_DAYS ?? DEV_DEFAULTS.CUSTOMER_SESSION_REMEMBER_DAYS,
+    ADMIN_SESSION_IDLE_MINUTES:
+      rawEnv.ADMIN_SESSION_IDLE_MINUTES ?? DEV_DEFAULTS.ADMIN_SESSION_IDLE_MINUTES,
+    ADMIN_SESSION_ABSOLUTE_HOURS:
+      rawEnv.ADMIN_SESSION_ABSOLUTE_HOURS ?? DEV_DEFAULTS.ADMIN_SESSION_ABSOLUTE_HOURS,
+    EMAIL_VERIFICATION_TTL_HOURS:
+      rawEnv.EMAIL_VERIFICATION_TTL_HOURS ?? DEV_DEFAULTS.EMAIL_VERIFICATION_TTL_HOURS,
+    PASSWORD_RESET_TTL_MINUTES:
+      rawEnv.PASSWORD_RESET_TTL_MINUTES ?? DEV_DEFAULTS.PASSWORD_RESET_TTL_MINUTES,
   };
 
   const optionalPgUrl = z
     .string()
     .transform((val, ctx) => validatePostgresUrl(val, nodeEnv, ctx))
     .optional();
+
+  const mfaKeyValidator = z
+    .string({ error: "is required in production" })
+    .regex(/^[0-9a-fA-F]{64}$/, "must be a 64-character hexadecimal string (32 bytes)");
+
+  const boundedPositiveInt = (min: number, max: number) =>
+    z
+      .string()
+      .regex(/^\d+$/, "must be a positive integer")
+      .transform((val) => Number.parseInt(val, 10))
+      .refine((n) => n >= min && n <= max, `must be between ${min} and ${max}`);
 
   const schema = z
     .object({
@@ -231,6 +276,20 @@ export function loadEnv(rawEnv: NodeJS.ProcessEnv = process.env): EnvConfig {
         .regex(/^\d+$/, "must be a positive integer")
         .transform((val) => Number.parseInt(val, 10))
         .refine((n) => n >= 1_000 && n <= 120_000, "must be between 1000 and 120000"),
+      MFA_ENCRYPTION_KEY: isProd ? mfaKeyValidator : mfaKeyValidator.optional(),
+      MFA_ENCRYPTION_KEY_VERSION: z
+        .string()
+        .regex(
+          /^[a-zA-Z0-9_-]{1,32}$/,
+          "must be 1-32 alphanumeric, underscore, or hyphen characters",
+        ),
+      CUSTOMER_SESSION_IDLE_HOURS: boundedPositiveInt(1, 168),
+      CUSTOMER_SESSION_ABSOLUTE_DAYS: boundedPositiveInt(1, 30),
+      CUSTOMER_SESSION_REMEMBER_DAYS: boundedPositiveInt(1, 90),
+      ADMIN_SESSION_IDLE_MINUTES: boundedPositiveInt(5, 240),
+      ADMIN_SESSION_ABSOLUTE_HOURS: boundedPositiveInt(1, 24),
+      EMAIL_VERIFICATION_TTL_HOURS: boundedPositiveInt(1, 72),
+      PASSWORD_RESET_TTL_MINUTES: boundedPositiveInt(5, 120),
     })
     .superRefine((data, ctx) => {
       if (data.NODE_ENV === "production" && data.TEST_DATABASE_URL) {

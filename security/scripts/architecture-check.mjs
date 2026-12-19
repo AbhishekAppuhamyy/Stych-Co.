@@ -46,6 +46,7 @@ export function runArchitectureCheck(rootDir = DEFAULT_ROOT) {
     "@prisma/adapter-pg",
     "prisma",
     "pg",
+    "argon2",
   ]);
 
   const frontendChecks = [
@@ -58,7 +59,7 @@ export function runArchitectureCheck(rootDir = DEFAULT_ROOT) {
         /from\s+["'][^"']*apps\/(api|admin)(?:\/[^"']*)?["']/,
         /from\s+["']\.\.\/.*\/(api|admin)\/src/,
         /require\s*\(\s*["']@stychco\/(api|admin)(?:\/[^"']*)?["']\s*\)/,
-        /from\s+["'](@prisma\/client|@prisma\/adapter-pg|prisma|pg)["']/,
+        /from\s+["'](@prisma\/client|@prisma\/adapter-pg|prisma|pg|argon2)["']/,
       ],
     },
     {
@@ -70,7 +71,7 @@ export function runArchitectureCheck(rootDir = DEFAULT_ROOT) {
         /from\s+["'][^"']*apps\/(api|web)(?:\/[^"']*)?["']/,
         /from\s+["']\.\.\/.*\/(api|web)\/src/,
         /require\s*\(\s*["']@stychco\/(api|web)(?:\/[^"']*)?["']\s*\)/,
-        /from\s+["'](@prisma\/client|@prisma\/adapter-pg|prisma|pg)["']/,
+        /from\s+["'](@prisma\/client|@prisma\/adapter-pg|prisma|pg|argon2)["']/,
       ],
     },
   ];
@@ -145,6 +146,7 @@ export function runArchitectureCheck(rootDir = DEFAULT_ROOT) {
           "prisma",
           "@prisma/client",
           "pg",
+          "argon2",
         ].includes(dep)
       ) {
         report(
@@ -172,7 +174,7 @@ export function runArchitectureCheck(rootDir = DEFAULT_ROOT) {
       );
     }
     if (
-      /from\s+["'](express|react|react-dom|next|vite|@prisma\/client|@prisma\/adapter-pg|prisma|pg)["']/.test(
+      /from\s+["'](express|react|react-dom|next|vite|@prisma\/client|@prisma\/adapter-pg|prisma|pg|argon2)["']/.test(
         content,
       ) ||
       /@stychco\/(api|web|admin)/.test(content)

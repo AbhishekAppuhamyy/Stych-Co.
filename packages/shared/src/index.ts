@@ -16,6 +16,20 @@ export {
   type PaginatedApiResponse,
 } from "./contracts/api.contract.js";
 export {
+  ACCOUNT_STATUSES,
+  AUTH_ERROR_CODES,
+  AUTHENTICATION_LEVELS,
+  SESSION_CONTEXTS,
+  toPublicSessionDto,
+  toPublicUserDto,
+  type AccountStatus,
+  type AuthErrorCode,
+  type AuthenticationLevel,
+  type PublicSessionDto,
+  type PublicUserDto,
+  type SessionContext,
+} from "./contracts/auth.contract.js";
+export {
   type ApiErrorDetail,
   type ApiErrorResponse,
   type ValidationFieldError,
@@ -37,6 +51,22 @@ export {
 } from "./contracts/pagination.contract.js";
 
 // Schemas
+export {
+  loginRequestSchema,
+  normalizeEmail,
+  opaqueTokenInputSchema,
+  PASSWORD_POLICY,
+  passwordResetConfirmSchema,
+  passwordResetRequestSchema,
+  passwordSchema,
+  registerRequestSchema,
+  verifyEmailRequestSchema,
+  type LoginRequest,
+  type PasswordResetConfirm,
+  type PasswordResetRequest,
+  type RegisterRequest,
+  type VerifyEmailRequest,
+} from "./schemas/auth.schema.js";
 export {
   boundedTextSchema,
   emailSchema,

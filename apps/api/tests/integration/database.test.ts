@@ -68,10 +68,15 @@ describeWithDb("Isolated PostgreSQL integration & role security (stychco_test)",
   it("executes seed idempotently without duplicates and refuses NODE_ENV=production", async () => {
     await expect(runSeed(testDbUrl!, "production")).rejects.toThrow(/NODE_ENV=production/);
 
-    const firstCount = await runSeed(testDbUrl!, "test");
-    const secondCount = await runSeed(testDbUrl!, "test");
-    expect(firstCount).toBe(4);
-    expect(secondCount).toBe(4);
+    const firstResult = await runSeed(testDbUrl!, "test");
+    const secondResult = await runSeed(testDbUrl!, "test");
+    expect(firstResult).toEqual({
+      metadataRecords: 4,
+      roles: 9,
+      permissions: 11,
+      rolePermissions: 37,
+    });
+    expect(secondResult).toEqual(firstResult);
 
     const rows = await managed.prisma.systemMetadata.findMany({
       where: { key: { startsWith: "platform." } },
