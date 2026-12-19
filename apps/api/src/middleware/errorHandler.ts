@@ -1,5 +1,8 @@
-import type { ApiErrorResponse } from "@stychco/shared";
+import { ERROR_CODES, formatZodErrors } from "@stychco/shared";
 import type { NextFunction, Request, Response } from "express";
+import { ZodError } from "zod";
+import { AppError, mapPrismaError } from "../errors/AppError.js";
+import { sendError } from "../utils/apiResponse.js";
 
 interface HttpLikeError {
   status?: number;
@@ -27,44 +30,43 @@ function isPayloadTooLargeError(err: unknown): boolean {
   );
 }
 
-export function errorHandler(
-  err: unknown,
-  _req: Request,
-  res: Response<ApiErrorResponse>,
-  next: NextFunction,
-): void {
+export function errorHandler(err: unknown, _req: Request, res: Response, next: NextFunction): void {
   if (res.headersSent) {
     next(err);
     return;
   }
 
+  if (err instanceof AppError) {
+    sendError(res, err.statusCode, err.code, err.message, err.details);
+    return;
+  }
+
+  if (err instanceof ZodError) {
+    sendError(res, 400, ERROR_CODES.VALIDATION_ERROR, "Invalid request data", formatZodErrors(err));
+    return;
+  }
+
+  const mappedPrisma = mapPrismaError(err);
+  if (mappedPrisma) {
+    sendError(
+      res,
+      mappedPrisma.statusCode,
+      mappedPrisma.code,
+      mappedPrisma.message,
+      mappedPrisma.details,
+    );
+    return;
+  }
+
   if (isMalformedJsonError(err)) {
-    res.status(400).json({
-      success: false,
-      error: {
-        code: "INVALID_JSON",
-        message: "Malformed JSON request body",
-      },
-    });
+    sendError(res, 400, ERROR_CODES.INVALID_JSON, "Malformed JSON request body");
     return;
   }
 
   if (isPayloadTooLargeError(err)) {
-    res.status(413).json({
-      success: false,
-      error: {
-        code: "PAYLOAD_TOO_LARGE",
-        message: "Request body exceeds allowed size limit",
-      },
-    });
+    sendError(res, 413, ERROR_CODES.PAYLOAD_TOO_LARGE, "Request body exceeds allowed size limit");
     return;
   }
 
-  res.status(500).json({
-    success: false,
-    error: {
-      code: "INTERNAL_SERVER_ERROR",
-      message: "An unexpected error occurred",
-    },
-  });
+  sendError(res, 500, ERROR_CODES.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
 }

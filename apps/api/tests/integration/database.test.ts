@@ -143,7 +143,7 @@ describeWithDb("Isolated PostgreSQL integration & role security (stychco_test)",
 
     const res = await request(app).get("/health/ready");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       success: true,
       data: {
         service: "stychco-api",

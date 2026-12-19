@@ -1,68 +1,49 @@
-import type { ApiErrorResponse, ApiSuccessResponse } from "@stychco/shared";
+import { ERROR_CODES, type HealthLiveData, type HealthReadyData } from "@stychco/shared";
 import { Router, type Request, type Response } from "express";
+import { sendError, sendSuccess } from "../utils/apiResponse.js";
 
 export type ReadinessChecker = () => Promise<boolean>;
-
-interface LiveData {
-  service: string;
-  status: "live";
-}
-
-interface ReadyData {
-  service: string;
-  status: "ready";
-  database: "connected";
-}
 
 export function createHealthRouter(checkReadiness?: ReadinessChecker): Router {
   const router = Router();
 
-  router.get("/live", (_req: Request, res: Response<ApiSuccessResponse<LiveData>>) => {
-    res.status(200).json({
-      success: true,
-      data: {
-        service: "stychco-api",
-        status: "live",
-      },
-    });
+  router.get("/live", (_req: Request, res: Response) => {
+    const data: HealthLiveData = {
+      service: "stychco-api",
+      status: "live",
+    };
+    sendSuccess(res, data);
   });
 
-  router.get(
-    "/ready",
-    async (_req: Request, res: Response<ApiSuccessResponse<ReadyData> | ApiErrorResponse>) => {
-      if (!checkReadiness) {
-        res.status(503).json({
-          success: false,
-          error: {
-            code: "SERVICE_UNAVAILABLE",
-            message: "Database readiness probe is not configured",
-          },
-        });
-        return;
-      }
+  router.get("/ready", async (_req: Request, res: Response) => {
+    if (!checkReadiness) {
+      sendError(
+        res,
+        503,
+        ERROR_CODES.SERVICE_UNAVAILABLE,
+        "Database readiness probe is not configured",
+      );
+      return;
+    }
 
-      const isReady = await checkReadiness();
-      if (!isReady) {
-        res.status(503).json({
-          success: false,
-          error: {
-            code: "SERVICE_UNAVAILABLE",
-            message: "Required database dependency is unavailable",
-          },
-        });
-        return;
-      }
+    const isReady = await checkReadiness();
+    if (!isReady) {
+      sendError(
+        res,
+        503,
+        ERROR_CODES.SERVICE_UNAVAILABLE,
+        "Required database dependency is unavailable",
+      );
+      return;
+    }
 
-      res.status(200).json({
-        success: true,
-        data: {
-          service: "stychco-api",
-          status: "ready",
-          database: "connected",
-        },
-      });
-    },
-  );
+    const data: HealthReadyData = {
+      service: "stychco-api",
+      status: "ready",
+      database: "connected",
+    };
+    sendSuccess(res, data);
+  });
 
   return router;
 }

@@ -71,7 +71,7 @@ describe("API HTTP security controls", () => {
       .send('{"broken": ');
 
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       success: false,
       error: {
         code: "INVALID_JSON",
@@ -90,7 +90,7 @@ describe("API HTTP security controls", () => {
       .send(oversizedPayload);
 
     expect(res.status).toBe(413);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       success: false,
       error: {
         code: "PAYLOAD_TOO_LARGE",
@@ -128,7 +128,7 @@ describe("API HTTP security controls", () => {
 
     const blocked = await request(app).get("/api/v1/status");
     expect(blocked.status).toBe(429);
-    expect(blocked.body).toEqual({
+    expect(blocked.body).toMatchObject({
       success: false,
       error: {
         code: "RATE_LIMIT_EXCEEDED",

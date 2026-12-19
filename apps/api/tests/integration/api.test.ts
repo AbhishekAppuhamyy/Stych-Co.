@@ -11,7 +11,7 @@ describe("API foundational endpoints", () => {
     const res = await request(app).get("/");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       success: true,
       data: {
         service: "stychco-api",
@@ -19,13 +19,14 @@ describe("API foundational endpoints", () => {
         status: "running",
       },
     });
+    expect(typeof res.body.requestId).toBe("string");
   });
 
   it("GET /api/v1 returns version metadata", async () => {
     const res = await request(app).get("/api/v1");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       success: true,
       data: {
         service: "stychco-api",
@@ -33,13 +34,14 @@ describe("API foundational endpoints", () => {
         status: "running",
       },
     });
+    expect(typeof res.body.requestId).toBe("string");
   });
 
   it("GET /api/v1/status returns minimal process availability without internal details", async () => {
     const res = await request(app).get("/api/v1/status");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       success: true,
       data: {
         service: "stychco-api",
@@ -53,7 +55,7 @@ describe("API foundational endpoints", () => {
     const res = await request(app).get("/api/v1/does-not-exist");
 
     expect(res.status).toBe(404);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       success: false,
       error: {
         code: "NOT_FOUND",

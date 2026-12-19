@@ -1,72 +1,61 @@
-# Part 02.1 Implementation Report — Database & Infrastructure Security Hardening
+# Part 02.1 Implementation Report — Database & Infrastructure Security Hardening (Final)
 
 ## 1. Initial Audit Findings
 
-- **PostgreSQL container**: Running `postgres:17.2-alpine` (`sha256:7e5df973a74872482e320dcbdeb055e178d6f42de0558b083892c50cda833c96`), affected by multiple cumulative PostgreSQL 17.x security patches and Alpine 3.21.2 OS CVEs.
-- **Baseline Trivy `0.77.0` scan (`postgres:17.2-alpine`)**: `CRITICAL=7, HIGH=111, MEDIUM=110, LOW=46, UNKNOWN=1`.
-- **Host Node.js (`RISK-006`)**: `v22.13.0` (`C:\Program Files\nodejs\node.exe`, standard Windows MSI). Latest patched Node.js 22 LTS is `v22.24.0` (Dec 9, 2026).
-- **Git safety**: 0 staged files; `.git` metadata intact.
+- **PostgreSQL baseline**: `postgres:17.2-alpine` (`sha256:7e5df973...`, Alpine `3.21.2`) had `CRITICAL=7, HIGH=111, MEDIUM=110, LOW=46, UNKNOWN=1` under Trivy `0.77.0`.
+- **Host Node.js baseline**: `v22.13.0` (`RISK-006`).
+- **Semgrep execution bottleneck**: Mounting full repo root (`node_modules/` + `.next/`) over Windows Docker virtiofs caused Semgrep to stall for several minutes.
 
-## 2. PostgreSQL Version Before & After
+## 2. Node.js Upgrade (`RISK-006` — CLOSED)
 
-- **Before**: `postgres:17.2-alpine` (`PostgreSQL 17.2 on x86_64-pc-linux-musl`, Alpine 3.21.2).
-- **Pre-upgrade backup**: Created and verified `backups/stychco_dev_20261216T183403Z.dump` (3958 bytes, SHA-256 verified).
-- **After**: `postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428` (`PostgreSQL 17.12 on x86_64-pc-linux-musl`, Alpine 15.2.0 gcc).
-- **In-place upgrade result**: **PASSED** — `stychco_postgres` healthy on `127.0.0.1:5434`, `stychco_pgdata` volume preserved, all 4 `system_metadata` rows and `_prisma_migrations` intact, `pnpm db:check` PASSED, ports `5432` and `5433` untouched.
+- **Before**: `v22.13.0` | **After**: **`v22.24.0`** (`pnpm` `11.25.0`).
+- **Method**: Installed with explicit developer approval via `winget install --id OpenJS.NodeJS.22 --version 22.24.0 --exact` (`WINGET_EXIT: 0`, installer hash verified).
+- **Repository alignment**: Updated `.nvmrc` to `22.24.0` and root `package.json` `engines.node` to `>=22.24.0`.
+- **Regression**: All 4 workspace builds, 50/50 tests, `pnpm install --frozen-lockfile`, `pnpm db:check`, and all first-party security checks **PASSED** on `v22.24.0`. **`RISK-006` is CLOSED.**
 
-## 3. Node.js Version Before & After (`RISK-006`)
+## 3. PostgreSQL Upgrade & Container Variant Comparison (`RISK-008`)
 
-- **Before**: `v22.13.0` | **After**: `v22.13.0` (**Pending developer approval for machine-wide OS upgrade**).
-- **Proposed command**: `winget install --id OpenJS.NodeJS.LTS --version 22.24.0` (or official Windows x64 MSI from nodejs.org).
+- **Upgraded**: `postgres:17.2-alpine` → `postgres:17.12-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428` (in-place upgrade preserving `stychco_pgdata`, `stychco_dev`, `stychco_test`, roles, and all 4 seed records).
+- **Trivy Scanner Pinned**: `aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36` (no `:latest`).
+- **Official PostgreSQL 17.12 Variant Comparison (Trivy `0.77.0`, 2026-12-19 DB)**:
 
-## 4. Container Vulnerability Scan Results (`pnpm security:containers`)
+| Variant                                                   | Critical | High   | Medium | Low   | OS Crit/High                                   | `usr/local/bin/gosu` Crit/High |
+| --------------------------------------------------------- | -------- | ------ | ------ | ----- | ---------------------------------------------- | ------------------------------ |
+| **`postgres:17.12-alpine@sha256:af0fdbc8...`** _(Pinned)_ | **1**    | **33** | **37** | **7** | **3** (`busybox@1.38.0-r9`, `CVE-2026-124747`) | **31** (`stdlib@v1.24.6`)      |
+| `postgres:17.12-alpine3.25`                               | 1        | 33     | 37     | 7     | 3                                              | 31                             |
+| `postgres:17.12-trixie` (Debian 13.8)                     | 2        | 103    | 198    | 154   | 74                                             | 31                             |
+| `postgres:17.12-bookworm` (Debian 12.15)                  | 4        | 121    | 310    | 205   | 94                                             | 31                             |
 
-- **Tool**: Trivy `0.77.0` (`aquasec/trivy:latest`) + static `docker-compose.yml` hardening check + Trivy IaC config scan.
-- **Before (`postgres:17.2-alpine`)**: `CRITICAL=7, HIGH=111, MEDIUM=110, LOW=46, UNKNOWN=1` (**FAILED**).
-- **After (`postgres:17.12-alpine@sha256:af0fdbc8...`)**:
-  - **Alpine OS packages**: **0 Critical, 0 High** (100% of OS Critical/High vulnerabilities remediated!).
-  - **Upstream `usr/local/bin/gosu` (`stdlib@v1.24.6`)**: `CRITICAL=1 (CVE-2025-68121), HIGH=30, MEDIUM=31, LOW=3, UNKNOWN=1` (**FAILED (exit 1)** — intentionally NOT suppressed; tracked transparently as `RISK-008`).
-  - **Docker Compose hardening**: **PASSED** (localhost-only `127.0.0.1:5434`, `no-new-privileges:true`, `cap_drop: [ALL]`, no Docker socket, immutable digest pin).
+- **Conclusion**: `postgres:17.12-alpine` is the cleanest official PostgreSQL 17.12 image available. No upstream official variant eliminates `usr/local/bin/gosu` (`stdlib@v1.24.6`) or `busybox@1.38.0-r9` yet. Findings are **not suppressed**; `RISK-008` is documented with compensating controls and a **proposed development-only risk acceptance awaiting explicit developer review**.
 
-## 5. Gitleaks Hardening & Regression Results
+## 4. Fresh Semgrep SAST Results
 
-- Split Gitleaks into working-tree [gitleaks.toml](../../../security/config/gitleaks.toml) and strict Git-history [gitleaks-git.toml](../../../security/config/gitleaks-git.toml) (which NEVER excludes `.env`, `backups/`, or `.next/`).
-- Added automated regression tests in [leakage.test.mjs](../../../security/tests/secrets/leakage.test.mjs) verifying synthetic credential detection across `.env.example`, `src/app.ts`, `config.json`, `client.bundle.js`, and accidentally committed `.env`, `apps/api/.env`, and `backups/leaked.sql` in disposable temporary Git repositories (**PASSED**).
+- **Pinned Image**: `semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8`.
+- **Execution Fix**: `security/scripts/static-analysis.mjs` now stages only first-party target files + `foundation.yml` into a temporary read-only mount (`os.tmpdir()`), eliminating Windows Docker `node_modules` traversal.
+- **Result**: **PASSED (exit `0`, 9.4s)** — 14 rules across **40 first-party TS/JS files** (including `containers.mjs`, `backup.mjs`, `restore.mjs`, `leakage.test.mjs`, `database.test.ts`), `~100.0%` parsed lines, **0 findings**.
 
-## 6. Database Integrity & Backup/Restore Verification
+## 5. Full Regression Verification Results (Node.js `v22.24.0`)
 
-- **Database integrity (`database.test.ts`, 8/8 PASSED)**: UTF-8/UTC, `stychco_app` non-superuser & DDL denial, `stychco_migrator` non-superuser restriction, dev/test DB isolation, idempotent seeding & prod refusal, transaction rollback, 15 concurrent queries across pool, dev singleton & unreachable DB handling, live `/health/ready` `200`.
-- **Backup & Restore hardening (`backup.mjs`, `restore.mjs`)**:
-  - Added deterministic snapshot manifest (`.manifest.json`: tables, row counts, SHA-256 record checksum, constraint count, index count, `_prisma_migrations` history) and `0600` file mode.
-  - Verified full manifest-parity restore into isolated `stychco_restore_verify_p21` (`2 tables, 11 constraints, 2 indexes, record checksum & migration history matched`) (**PASSED**).
-  - Verified tampered/corrupted backup rejection via SHA-256 check (`exit 1`) (**PASSED**).
+| Command                          | Exit Code | Status                                                                                                                       |
+| -------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install --frozen-lockfile` | `0`       | **PASSED**                                                                                                                   |
+| `pnpm format:check`              | `0`       | **PASSED**                                                                                                                   |
+| `pnpm lint`                      | `0`       | **PASSED**                                                                                                                   |
+| `pnpm typecheck`                 | `0`       | **PASSED**                                                                                                                   |
+| `pnpm build`                     | `0`       | **PASSED**                                                                                                                   |
+| `pnpm test`                      | `0`       | **PASSED** (50/50 tests: `@stychco/shared` 2, `@stychco/api` 33, `@stychco/web` 1, `@stychco/admin` 1, `security/tests/` 13) |
+| `pnpm db:check`                  | `0`       | **PASSED**                                                                                                                   |
+| `pnpm security:deps`             | `0`       | **PASSED** (`pnpm audit`: 0 vulns; `osv-scanner`: 826 packages, 0 issues)                                                    |
+| `pnpm security:secrets`          | `0`       | **PASSED** (Gitleaks `8.30.1`, working tree + 44 commits clean)                                                              |
+| `pnpm security:sast`             | `0`       | **PASSED** (Semgrep `1.188.0`, 14 rules, 40 files, 0 findings)                                                               |
+| `pnpm security:architecture`     | `0`       | **PASSED** (0 boundary violations)                                                                                           |
+| `pnpm security:bundle`           | `0`       | **PASSED** (15 built files, 0 source maps, 0 leaks)                                                                          |
+| `pnpm security:sbom`             | `0`       | **PASSED** (CycloneDX 1.6, 830 components, 831 dependency entries)                                                           |
+| `pnpm security:containers`       | `1`       | **FAILED** (upstream `postgres:17.12-alpine` `gosu` & `busybox` CVEs — `RISK-008`, not suppressed)                           |
+| `pnpm security:check`            | `1`       | **FAILED** (6 of 7 checks PASSED; `containers` FAILED due to `RISK-008`)                                                     |
 
-## 7. Clean Installation Simulation
+## 6. Git Safety & Final Readiness
 
-- Executed full clean developer setup in isolated Compose project `stychco_clean_sim` on port `5435` with fresh volume and random passwords:
-  - Automatic PostgreSQL `17.12` bootstrap & role creation (`stychco_migrator`, `stychco_app`, `stychco_dev`, `stychco_test`): **PASSED** (zero manual SQL).
-  - `pnpm db:migrate:deploy` (dev + test) and `pnpm db:seed`: **PASSED**.
-  - Live compiled API on port `5055`: `/health/live` (`200`), `/health/ready` (`200`, `database: "connected"`): **PASSED**.
-  - Temporary simulation container, volume, and network cleaned up completely.
-
-## 8. Final Verification Summary
-
-- `pnpm install --frozen-lockfile`: **PASSED** (exit `0`)
-- `pnpm format:check`: **PASSED** (exit `0`)
-- `pnpm lint`: **PASSED** (exit `0`)
-- `pnpm typecheck`: **PASSED** (exit `0`)
-- `pnpm build`: **PASSED** (exit `0`)
-- `pnpm test`: **PASSED** (exit `0`, **50/50 tests** across 13 test files)
-- `pnpm db:check`: **PASSED** (exit `0`)
-- `pnpm security:deps`: **PASSED** (exit `0`, 0 vulns across 826 packages)
-- `pnpm security:secrets`: **PASSED** (exit `0`, working tree + 44 commits clean)
-- `pnpm security:architecture`: **PASSED** (exit `0`)
-- `pnpm security:bundle`: **PASSED** (exit `0`, 15 files)
-- `pnpm security:sbom`: **PASSED** (exit `0`, CycloneDX 1.6, 830 components)
-- `pnpm security:sast`: Verified via Semgrep `1.188.0` (14 rules, 0 findings)
-- `pnpm security:containers`: **FAILED** (exit `1` — 0 OS Critical/High; 1 Critical / 30 High strictly in upstream `usr/local/bin/gosu` `stdlib@v1.24.6`, tracked as `RISK-008`)
-
-## 9. Git Safety & Readiness
-
-- **Git safety**: Zero files staged, zero commits created, zero pushes performed.
-- **Readiness for Part 03**: All Part 02 & Part 02.1 functional, database, backup/restore, clean-install, and first-party security gates **PASSED**. Ready for manual developer review, optional host Node.js upgrade (`RISK-006`), and explicit approval to begin **Part 03 — Shared Packages and Core Architecture**.
+- **Git Safety**: Zero files staged, zero commits created, zero pushes performed.
+- **Outstanding Developer Decision**: Review and decide on **proposed dev-only risk acceptance for `RISK-008`** (upstream `postgres:17.12-alpine` local dev image CVEs; production uses managed PostgreSQL).
+- **Readiness for Part 03**: Ready for Part 03 upon your review of `RISK-008` and explicit approval to begin Part 03.

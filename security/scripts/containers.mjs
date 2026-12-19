@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
 const COMPOSE_FILE = path.join(ROOT, "docker-compose.yml");
-const TRIVY_IMAGE = "aquasec/trivy:latest";
+const TRIVY_IMAGE =
+  "aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36";
 const TRIVY_CACHE_VOLUME = "stychco_trivy_cache";
 
 if (!fs.existsSync(COMPOSE_FILE)) {

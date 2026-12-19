@@ -1,12 +1,7 @@
-import type { ApiErrorResponse } from "@stychco/shared";
+import { ERROR_CODES } from "@stychco/shared";
 import type { Request, Response } from "express";
+import { sendError } from "../utils/apiResponse.js";
 
-export function notFoundHandler(_req: Request, res: Response<ApiErrorResponse>): void {
-  res.status(404).json({
-    success: false,
-    error: {
-      code: "NOT_FOUND",
-      message: "Resource not found",
-    },
-  });
+export function notFoundHandler(_req: Request, res: Response): void {
+  sendError(res, 404, ERROR_CODES.NOT_FOUND, "Resource not found");
 }

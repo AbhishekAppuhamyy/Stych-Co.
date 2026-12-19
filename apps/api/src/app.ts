@@ -1,10 +1,4 @@
-import {
-  API_VERSION,
-  API_VERSION_PREFIX,
-  type ApiErrorResponse,
-  type ApiRootData,
-  type ApiSuccessResponse,
-} from "@stychco/shared";
+import { API_VERSION, API_VERSION_PREFIX, ERROR_CODES, type ApiRootData } from "@stychco/shared";
 import cors from "cors";
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { rateLimit } from "express-rate-limit";
@@ -17,6 +11,7 @@ import { notFoundHandler } from "./middleware/notFound.js";
 import { createRequestContextMiddleware } from "./middleware/requestId.js";
 import { createHealthRouter, type ReadinessChecker } from "./routes/health.routes.js";
 import { createApiV1Router } from "./routes/index.js";
+import { sendError, sendSuccess } from "./utils/apiResponse.js";
 
 export interface CreateAppOptions {
   enableRateLimit?: boolean;
@@ -94,14 +89,13 @@ export function createApp(env: EnvConfig, options: CreateAppOptions = {}): Expre
         limit: options.rateLimitMax ?? 100,
         standardHeaders: "draft-8",
         legacyHeaders: false,
-        handler: (_req: Request, res: Response<ApiErrorResponse>) => {
-          res.status(429).json({
-            success: false,
-            error: {
-              code: "RATE_LIMIT_EXCEEDED",
-              message: "Too many requests, please try again later",
-            },
-          });
+        handler: (_req: Request, res: Response) => {
+          sendError(
+            res,
+            429,
+            ERROR_CODES.RATE_LIMIT_EXCEEDED,
+            "Too many requests, please try again later",
+          );
         },
       }),
     );
@@ -110,15 +104,13 @@ export function createApp(env: EnvConfig, options: CreateAppOptions = {}): Expre
   app.use(express.json({ limit: "16kb", strict: true }));
   app.use(express.urlencoded({ extended: false, limit: "16kb" }));
 
-  app.get("/", (_req: Request, res: Response<ApiSuccessResponse<ApiRootData>>) => {
-    res.status(200).json({
-      success: true,
-      data: {
-        service: "stychco-api",
-        version: API_VERSION,
-        status: "running",
-      },
-    });
+  app.get("/", (_req: Request, res: Response) => {
+    const data: ApiRootData = {
+      service: "stychco-api",
+      version: API_VERSION,
+      status: "running",
+    };
+    sendSuccess(res, data);
   });
 
   app.use("/health", createHealthRouter(options.checkDatabaseReadiness));

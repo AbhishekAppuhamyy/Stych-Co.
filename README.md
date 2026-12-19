@@ -2,7 +2,7 @@
 
 Production-grade e-commerce platform monorepo for **stych&co**.
 
-> **Current Status:** Stage 01 — Part 02 (PostgreSQL, Prisma 7 and Docker Infrastructure) completed.
+> **Current Status:** Stage 01 — Part 03 (Shared Packages & Core Architecture) functionally completed.
 
 ## Architecture
 
@@ -77,7 +77,7 @@ pnpm security:containers
 
 ## Documentation
 
-- Architecture: [`docs/architecture/overview.md`](docs/architecture/overview.md), [`docs/architecture/tech-stack.md`](docs/architecture/tech-stack.md), [`docs/architecture/file-structure.md`](docs/architecture/file-structure.md)
+- Architecture: [`docs/architecture/overview.md`](docs/architecture/overview.md), [`docs/architecture/tech-stack.md`](docs/architecture/tech-stack.md), [`docs/architecture/file-structure.md`](docs/architecture/file-structure.md), [`docs/architecture/shared-package.md`](docs/architecture/shared-package.md), [`docs/architecture/api-contracts.md`](docs/architecture/api-contracts.md), [`docs/architecture/state-management.md`](docs/architecture/state-management.md), [`docs/architecture/design-system.md`](docs/architecture/design-system.md)
 - Database & Infrastructure: [`docs/database/README.md`](docs/database/README.md)
 - Development: [`docs/development/roadmap.md`](docs/development/roadmap.md), [`docs/development/standards.md`](docs/development/standards.md)
 - 3D Experience Plan: [`docs/design/3d-experience.md`](docs/design/3d-experience.md)

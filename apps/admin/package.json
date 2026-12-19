@@ -13,9 +13,18 @@
     "clean": "node -e \"const fs=require('node:fs');for(const p of ['dist','tsconfig.tsbuildinfo']){fs.rmSync(p,{recursive:true,force:true})}\""
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.22",
     "@stychco/shared": "workspace:*",
+    "@tanstack/react-query": "^5.108.9",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

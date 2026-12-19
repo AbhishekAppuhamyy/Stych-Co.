@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -6,7 +8,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
 const RULES_REL = "security/config/semgrep/foundation.yml";
 const RULES_ABS = path.join(ROOT, RULES_REL);
-const DOCKER_IMAGE = "semgrep/semgrep:latest";
+const DOCKER_IMAGE =
+  "semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8";
 
 const SCAN_TARGETS = [
   "apps/web/src",
@@ -20,7 +23,6 @@ const SCAN_TARGETS = [
   "apps/api/prisma/seed.ts",
   "apps/api/prisma.config.ts",
   "apps/api/eslint.config.mjs",
-  "scripts/db",
   "apps/admin/src",
   "apps/admin/tests",
   "apps/admin/vite.config.ts",
@@ -29,28 +31,40 @@ const SCAN_TARGETS = [
   "packages/shared/src",
   "packages/shared/tests",
   "packages/shared/eslint.config.mjs",
+  "scripts/db",
   "security/scripts",
   "security/tests",
   "security/vitest.config.mjs",
 ];
-const EXCLUDE_ARGS = [
-  "--exclude",
+
+const EXCLUDE_DIRS = new Set([
   "node_modules",
-  "--exclude",
   ".next",
-  "--exclude",
   "dist",
-  "--exclude",
   "out",
-  "--exclude",
   ".turbo",
-  "--exclude",
+  "generated",
   "sbom",
-  "--exclude",
-  "apps/api/src/generated",
-  "--exclude",
-  "security/reports",
-];
+  "reports",
+]);
+
+function copyTargetIntoStaging(relPath, stagingRoot) {
+  const src = path.join(ROOT, relPath);
+  if (!fs.existsSync(src)) return;
+  const stat = fs.statSync(src);
+  if (stat.isFile()) {
+    const dest = path.join(stagingRoot, relPath);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+    return;
+  }
+  if (stat.isDirectory()) {
+    for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+      if (entry.isDirectory() && EXCLUDE_DIRS.has(entry.name)) continue;
+      copyTargetIntoStaging(path.join(relPath, entry.name).replaceAll("\\", "/"), stagingRoot);
+    }
+  }
+}
 
 function runNativeSemgrep() {
   const versionCheck = spawnSync("semgrep", ["--version"], {
@@ -67,7 +81,16 @@ function runNativeSemgrep() {
   console.log(`Running native Semgrep (${version}) with ${RULES_REL}...`);
   const result = spawnSync(
     "semgrep",
-    ["scan", "--config", RULES_ABS, "--error", "--metrics=off", ...EXCLUDE_ARGS, ...SCAN_TARGETS],
+    [
+      "scan",
+      "--config",
+      RULES_ABS,
+      "--error",
+      "--metrics=off",
+      "--exclude",
+      "apps/api/src/generated",
+      ...SCAN_TARGETS,
+    ],
     {
       cwd: ROOT,
       stdio: "inherit",
@@ -88,48 +111,48 @@ function runDockerSemgrep() {
     return null;
   }
 
-  const versionCheck = spawnSync("docker", ["run", "--rm", DOCKER_IMAGE, "semgrep", "--version"], {
-    cwd: ROOT,
-    encoding: "utf8",
-    shell: false,
-  });
+  // Stage only first-party target files + rules into an isolated temp directory
+  // so Docker bind-mount scanning never traverses node_modules or build artifacts.
+  const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), "stychco-semgrep-"));
+  try {
+    copyTargetIntoStaging(RULES_REL, stagingRoot);
+    for (const target of SCAN_TARGETS) {
+      copyTargetIntoStaging(target, stagingRoot);
+    }
 
-  if (versionCheck.error || versionCheck.status !== 0) {
-    return null;
+    console.log(
+      `Running Semgrep (1.188.0) via pinned Docker image (read-only mount) with ${RULES_REL}...`,
+    );
+
+    const result = spawnSync(
+      "docker",
+      [
+        "run",
+        "--rm",
+        "-v",
+        `${stagingRoot}:/src:ro`,
+        "-w",
+        "/src",
+        DOCKER_IMAGE,
+        "semgrep",
+        "scan",
+        "--config",
+        RULES_REL,
+        "--error",
+        "--metrics=off",
+        "--no-git-ignore",
+        ".",
+      ],
+      {
+        cwd: ROOT,
+        stdio: "inherit",
+        shell: false,
+      },
+    );
+    return result.status ?? 1;
+  } finally {
+    fs.rmSync(stagingRoot, { recursive: true, force: true });
   }
-
-  const version = versionCheck.stdout.trim();
-  console.log(
-    `Running Semgrep (${version}) via Docker (${DOCKER_IMAGE}, read-only mount) with ${RULES_REL}...`,
-  );
-
-  const result = spawnSync(
-    "docker",
-    [
-      "run",
-      "--rm",
-      "-v",
-      `${ROOT}:/src:ro`,
-      "-w",
-      "/src",
-      DOCKER_IMAGE,
-      "semgrep",
-      "scan",
-      "--config",
-      RULES_REL,
-      "--error",
-      "--metrics=off",
-      "--no-git-ignore",
-      ...EXCLUDE_ARGS,
-      ...SCAN_TARGETS,
-    ],
-    {
-      cwd: ROOT,
-      stdio: "inherit",
-      shell: false,
-    },
-  );
-  return result.status ?? 1;
 }
 
 let exitCode = runNativeSemgrep();

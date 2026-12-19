@@ -12,7 +12,7 @@ describe("Health and readiness endpoints", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers["x-request-id"]).toBeDefined();
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       success: true,
       data: {
         service: "stychco-api",
@@ -30,7 +30,7 @@ describe("Health and readiness endpoints", () => {
     const res = await request(app).get("/health/ready");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({
+    expect(res.body).toMatchObject({
       success: true,
       data: {
         service: "stychco-api",
@@ -49,7 +49,7 @@ describe("Health and readiness endpoints", () => {
 
     const downRes = await request(app).get("/health/ready");
     expect(downRes.status).toBe(503);
-    expect(downRes.body).toEqual({
+    expect(downRes.body).toMatchObject({
       success: false,
       error: {
         code: "SERVICE_UNAVAILABLE",
