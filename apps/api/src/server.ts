@@ -33,7 +33,12 @@ export async function startServer(rawEnv: NodeJS.ProcessEnv = process.env): Prom
 
   const app = createApp(env, {
     logger,
-    ...(managedDb ? { checkDatabaseReadiness: () => managedDb.checkReadiness(2_000) } : {}),
+    ...(managedDb
+      ? {
+          prisma: managedDb.prisma,
+          checkDatabaseReadiness: () => managedDb.checkReadiness(2_000),
+        }
+      : {}),
   });
   const server = http.createServer(app);
 

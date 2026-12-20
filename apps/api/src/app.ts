@@ -5,19 +5,26 @@ import { rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 import type { Logger } from "pino";
 import type { EnvConfig } from "./config/env.js";
+import type { PrismaClient } from "./generated/prisma/client.js";
 import { createLogger } from "./lib/logger.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFoundHandler } from "./middleware/notFound.js";
 import { createRequestContextMiddleware } from "./middleware/requestId.js";
 import { createHealthRouter, type ReadinessChecker } from "./routes/health.routes.js";
 import { createApiV1Router } from "./routes/index.js";
+import type { AuthServicePolicy } from "./services/auth.service.js";
+import type { EmailProvider } from "./services/email/email.types.js";
 import { sendError, sendSuccess } from "./utils/apiResponse.js";
 
 export interface CreateAppOptions {
   enableRateLimit?: boolean;
+  enableAuthRateLimit?: boolean;
   rateLimitMax?: number;
   logger?: Logger;
   checkDatabaseReadiness?: ReadinessChecker;
+  prisma?: PrismaClient;
+  emailProvider?: EmailProvider;
+  authPolicyOverrides?: Partial<AuthServicePolicy>;
 }
 
 export function createApp(env: EnvConfig, options: CreateAppOptions = {}): Express {
@@ -75,8 +82,8 @@ export function createApp(env: EnvConfig, options: CreateAppOptions = {}): Expre
         callback(null, false);
       },
       methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
-      credentials: false,
+      allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-CSRF-Token"],
+      credentials: true,
       optionsSuccessStatus: 204,
       maxAge: 600,
     }),
@@ -114,7 +121,19 @@ export function createApp(env: EnvConfig, options: CreateAppOptions = {}): Expre
   });
 
   app.use("/health", createHealthRouter(options.checkDatabaseReadiness));
-  app.use(API_VERSION_PREFIX, createApiV1Router());
+  app.use(
+    API_VERSION_PREFIX,
+    createApiV1Router({
+      env,
+      logger,
+      ...(options.prisma ? { prisma: options.prisma } : {}),
+      ...(options.emailProvider ? { emailProvider: options.emailProvider } : {}),
+      ...(options.enableAuthRateLimit !== undefined
+        ? { enableAuthRateLimit: options.enableAuthRateLimit }
+        : {}),
+      ...(options.authPolicyOverrides ? { authPolicyOverrides: options.authPolicyOverrides } : {}),
+    }),
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);

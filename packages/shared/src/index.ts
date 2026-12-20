@@ -21,11 +21,17 @@ export {
   AUTHENTICATION_LEVELS,
   SESSION_CONTEXTS,
   toPublicSessionDto,
+  toPublicSessionListItemDto,
   toPublicUserDto,
   type AccountStatus,
+  type AuthCsrfData,
   type AuthErrorCode,
   type AuthenticationLevel,
+  type AuthMessageData,
+  type AuthSessionData,
+  type AuthSessionListData,
   type PublicSessionDto,
+  type PublicSessionListItemDto,
   type PublicUserDto,
   type SessionContext,
 } from "./contracts/auth.contract.js";
@@ -52,6 +58,7 @@ export {
 
 // Schemas
 export {
+  changePasswordRequestSchema,
   loginRequestSchema,
   normalizeEmail,
   opaqueTokenInputSchema,
@@ -60,11 +67,14 @@ export {
   passwordResetRequestSchema,
   passwordSchema,
   registerRequestSchema,
+  resendVerificationRequestSchema,
   verifyEmailRequestSchema,
+  type ChangePasswordRequest,
   type LoginRequest,
   type PasswordResetConfirm,
   type PasswordResetRequest,
   type RegisterRequest,
+  type ResendVerificationRequest,
   type VerifyEmailRequest,
 } from "./schemas/auth.schema.js";
 export {

@@ -204,4 +204,46 @@ export class SessionRepository {
     });
     return result.count;
   }
+
+  async findActiveByUserId(userId: string, now: Date = new Date(), limit = 25) {
+    return this.prisma.session.findMany({
+      where: {
+        userId,
+        revokedAt: null,
+        expiresAt: { gt: now },
+        absoluteExpiresAt: { gt: now },
+      },
+      orderBy: { lastSeenAt: "desc" },
+      take: limit,
+      select: {
+        id: true,
+        context: true,
+        authenticationLevel: true,
+        mfaVerifiedAt: true,
+        createdAt: true,
+        lastSeenAt: true,
+        expiresAt: true,
+        absoluteExpiresAt: true,
+        userAgentSummary: true,
+      },
+    });
+  }
+
+  async findByIdForUser(sessionId: string, userId: string) {
+    return this.prisma.session.findFirst({
+      where: { id: sessionId, userId },
+      select: {
+        id: true,
+        userId: true,
+        context: true,
+        authenticationLevel: true,
+        mfaVerifiedAt: true,
+        createdAt: true,
+        lastSeenAt: true,
+        expiresAt: true,
+        absoluteExpiresAt: true,
+        revokedAt: true,
+      },
+    });
+  }
 }

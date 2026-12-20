@@ -58,6 +58,7 @@ apps/api/src/generated/
 *.log
 npm-debug.log*
 pnpm-debug.log*
+tmp/
 logs/
 tmp/
 temp/

@@ -16,7 +16,11 @@ const DEV_DEFAULTS = {
   ADMIN_SESSION_ABSOLUTE_HOURS: "8",
   EMAIL_VERIFICATION_TTL_HOURS: "24",
   PASSWORD_RESET_TTL_MINUTES: "30",
+  EMAIL_PROVIDER: "local",
+  EMAIL_FROM: "stych&co <no-reply@stychandco.lk>",
 } as const;
+
+export type EmailProviderType = "local" | "test" | "resend";
 
 export type LogLevel = "debug" | "info" | "warn" | "error" | "fatal";
 
@@ -158,6 +162,9 @@ export interface EnvConfig {
   ADMIN_SESSION_ABSOLUTE_HOURS: number;
   EMAIL_VERIFICATION_TTL_HOURS: number;
   PASSWORD_RESET_TTL_MINUTES: number;
+  EMAIL_PROVIDER: EmailProviderType;
+  EMAIL_FROM: string;
+  RESEND_API_KEY?: string | undefined;
 }
 
 export class EnvValidationError extends Error {
@@ -214,6 +221,11 @@ export function loadEnv(rawEnv: NodeJS.ProcessEnv = process.env): EnvConfig {
       rawEnv.EMAIL_VERIFICATION_TTL_HOURS ?? DEV_DEFAULTS.EMAIL_VERIFICATION_TTL_HOURS,
     PASSWORD_RESET_TTL_MINUTES:
       rawEnv.PASSWORD_RESET_TTL_MINUTES ?? DEV_DEFAULTS.PASSWORD_RESET_TTL_MINUTES,
+    EMAIL_PROVIDER:
+      rawEnv.EMAIL_PROVIDER?.trim() ??
+      (isProd ? "resend" : nodeEnv === "test" ? "test" : DEV_DEFAULTS.EMAIL_PROVIDER),
+    EMAIL_FROM: rawEnv.EMAIL_FROM?.trim() || (isProd ? undefined : DEV_DEFAULTS.EMAIL_FROM),
+    RESEND_API_KEY: rawEnv.RESEND_API_KEY?.trim() || undefined,
   };
 
   const optionalPgUrl = z
@@ -290,8 +302,29 @@ export function loadEnv(rawEnv: NodeJS.ProcessEnv = process.env): EnvConfig {
       ADMIN_SESSION_ABSOLUTE_HOURS: boundedPositiveInt(1, 24),
       EMAIL_VERIFICATION_TTL_HOURS: boundedPositiveInt(1, 72),
       PASSWORD_RESET_TTL_MINUTES: boundedPositiveInt(5, 120),
+      EMAIL_PROVIDER: z.enum(["local", "test", "resend"]),
+      EMAIL_FROM: z
+        .string({ error: "is required" })
+        .trim()
+        .min(3, "must be a valid sender address")
+        .max(254, "must not exceed 254 characters"),
+      RESEND_API_KEY: z.string().min(8, "must be a valid Resend API key").optional(),
     })
     .superRefine((data, ctx) => {
+      if (data.NODE_ENV === "production" && data.EMAIL_PROVIDER !== "resend") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["EMAIL_PROVIDER"],
+          message: "must use resend in production (development/test providers are prohibited)",
+        });
+      }
+      if (data.EMAIL_PROVIDER === "resend" && !data.RESEND_API_KEY) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["RESEND_API_KEY"],
+          message: "is required when EMAIL_PROVIDER=resend",
+        });
+      }
       if (data.NODE_ENV === "production" && data.TEST_DATABASE_URL) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

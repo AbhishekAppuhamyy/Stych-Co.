@@ -37,7 +37,8 @@ describe("Repository configuration security", () => {
     const apiEnv = fs.readFileSync(path.join(ROOT, "apps/api/.env.example"), "utf8");
     expect(apiEnv).toContain("DATABASE_URL=");
     expect(apiEnv).toContain("CHANGE_ME_");
-    expect(apiEnv).not.toMatch(/JWT_SECRET|PAYHERE|CLOUDINARY|RESEND/i);
+    expect(apiEnv).toContain("RESEND_API_KEY=CHANGE_ME_");
+    expect(apiEnv).not.toMatch(/JWT_SECRET|PAYHERE|CLOUDINARY|STRIPE/i);
   });
 
   it("restricts pnpm install-script execution via explicit allowBuilds allowlist", () => {

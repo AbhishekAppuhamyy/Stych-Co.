@@ -115,6 +115,41 @@ export class VerificationRepository {
     });
   }
 
+  async findLatestEmailVerificationToken(userId: string) {
+    return this.prisma.emailVerificationToken.findFirst({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, createdAt: true, expiresAt: true, consumedAt: true },
+    });
+  }
+
+  async invalidateAllEmailVerificationTokens(
+    userId: string,
+    now: Date = new Date(),
+  ): Promise<number> {
+    const result = await this.prisma.emailVerificationToken.updateMany({
+      where: { userId, consumedAt: null },
+      data: { consumedAt: now },
+    });
+    return result.count;
+  }
+
+  async findLatestPasswordResetToken(userId: string) {
+    return this.prisma.passwordResetToken.findFirst({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, createdAt: true, expiresAt: true, consumedAt: true },
+    });
+  }
+
+  async invalidateAllPasswordResetTokens(userId: string, now: Date = new Date()): Promise<number> {
+    const result = await this.prisma.passwordResetToken.updateMany({
+      where: { userId, consumedAt: null },
+      data: { consumedAt: now },
+    });
+    return result.count;
+  }
+
   async upsertPendingMfaCredential(
     userId: string,
     encryptedSecret: string,

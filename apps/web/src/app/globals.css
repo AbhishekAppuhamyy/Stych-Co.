@@ -1,38 +1,43 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-sans), "Manrope", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-display), "Cormorant Garamond", Georgia, serif;
+}
+
 /*
- * stych&co Storefront Design System Foundation (Part 03)
- * Restrained, replaceable editorial fashion palette using CSS custom properties.
+ * stych&co Editorial Design System Tokens (Part 03 / Part 04.3)
+ * Minimalist contemporary fashion palette using CSS custom properties.
  */
 :root {
-  --color-bg: #faf9f7;
+  --color-bg: #fafaf8;
   --color-surface: #ffffff;
-  --color-fg: #141413;
-  --color-muted: #f1efe9;
-  --color-muted-fg: #5c5a55;
-  --color-primary: #141413;
-  --color-primary-fg: #faf9f7;
-  --color-secondary: #eceae4;
-  --color-secondary-fg: #1f1e1c;
-  --color-accent: #8c6d4f;
+  --color-fg: #171717;
+  --color-muted: #f3f2ef;
+  --color-muted-fg: #666666;
+  --color-primary: #111111;
+  --color-primary-fg: #ffffff;
+  --color-secondary: #edebe6;
+  --color-secondary-fg: #171717;
+  --color-accent: #111111;
   --color-accent-fg: #ffffff;
-  --color-border: #e2dfd7;
-  --color-ring: #141413;
+  --color-border: #dadad7;
+  --color-ring: #111111;
 
-  --color-success: #166534;
-  --color-success-bg: #f0fdf4;
-  --color-warning: #92400e;
-  --color-warning-bg: #fffbeb;
-  --color-error: #991b1b;
-  --color-error-bg: #fef2f2;
+  --color-success: #315b42;
+  --color-success-bg: #f3f7f4;
+  --color-warning: #8a5a18;
+  --color-warning-bg: #fbf8f1;
+  --color-error: #a52a2a;
+  --color-error-bg: #fbf4f4;
 
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --shadow-sm: 0 1px 2px 0 rgb(20 20 19 / 0.05);
-  --shadow-md: 0 4px 16px -2px rgb(20 20 19 / 0.08);
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --shadow-sm: 0 1px 2px 0 rgb(17 17 17 / 0.04);
+  --shadow-md: 0 4px 16px -2px rgb(17 17 17 / 0.07);
   --duration-fast: 150ms;
-  --duration-normal: 250ms;
+  --duration-normal: 260ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   --z-base: 0;
@@ -40,6 +45,21 @@
   --z-overlay: 40;
   --z-modal: 50;
   --z-toast: 60;
+}
+
+@keyframes authFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-fade-in {
+  animation: authFadeIn var(--duration-normal) var(--ease-standard) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

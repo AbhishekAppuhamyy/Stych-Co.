@@ -57,8 +57,18 @@ export const registerRequestSchema = z
   .object({
     email: emailSchema,
     password: passwordSchema,
+    confirmPassword: z.string().min(1, "Password confirmation is required"),
+    acceptTerms: z
+      .literal(true, {
+        error: "You must accept the terms of service",
+      })
+      .optional(),
   })
-  .strict();
+  .strict()
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
 
 export const loginRequestSchema = z
   .object({
@@ -74,6 +84,12 @@ export const verifyEmailRequestSchema = z
   })
   .strict();
 
+export const resendVerificationRequestSchema = z
+  .object({
+    email: emailSchema,
+  })
+  .strict();
+
 export const passwordResetRequestSchema = z
   .object({
     email: emailSchema,
@@ -84,11 +100,37 @@ export const passwordResetConfirmSchema = z
   .object({
     token: opaqueTokenInputSchema,
     newPassword: passwordSchema,
+    confirmPassword: z.string().min(1, "Password confirmation is required"),
   })
-  .strict();
+  .strict()
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export const changePasswordRequestSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, "Current password is required")
+      .max(PASSWORD_POLICY.MAX_LENGTH),
+    newPassword: passwordSchema,
+    confirmPassword: z.string().min(1, "Password confirmation is required"),
+  })
+  .strict()
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    message: "New password must be different from your current password",
+    path: ["newPassword"],
+  });
 
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 export type VerifyEmailRequest = z.infer<typeof verifyEmailRequestSchema>;
+export type ResendVerificationRequest = z.infer<typeof resendVerificationRequestSchema>;
 export type PasswordResetRequest = z.infer<typeof passwordResetRequestSchema>;
 export type PasswordResetConfirm = z.infer<typeof passwordResetConfirmSchema>;
+export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;

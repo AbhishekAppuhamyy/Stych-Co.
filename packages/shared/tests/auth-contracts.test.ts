@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  changePasswordRequestSchema,
   loginRequestSchema,
   normalizeEmail,
   PASSWORD_POLICY,
   passwordResetConfirmSchema,
   passwordSchema,
   registerRequestSchema,
+  resendVerificationRequestSchema,
   toPublicSessionDto,
+  toPublicSessionListItemDto,
   toPublicUserDto,
 } from "../src/index.js";
 
@@ -42,10 +45,35 @@ describe("shared auth contracts and password policy", () => {
     const regResult = registerRequestSchema.safeParse({
       email: "customer@example.com",
       password: "a very strong synthetic passphrase 2026",
+      confirmPassword: "a very strong synthetic passphrase 2026",
       roles: ["super_admin"],
       isAdmin: true,
     });
     expect(regResult.success).toBe(false);
+
+    // Mismatched password confirmation rejected
+    expect(
+      registerRequestSchema.safeParse({
+        email: "customer@example.com",
+        password: "a very strong synthetic passphrase 2026",
+        confirmPassword: "different synthetic passphrase 2026",
+      }).success,
+    ).toBe(false);
+
+    // Change password rejects reusing the current password
+    expect(
+      changePasswordRequestSchema.safeParse({
+        currentPassword: "a very strong synthetic passphrase 2026",
+        newPassword: "a very strong synthetic passphrase 2026",
+        confirmPassword: "a very strong synthetic passphrase 2026",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      resendVerificationRequestSchema.safeParse({
+        email: "customer@example.com",
+      }).success,
+    ).toBe(true);
 
     const loginResult = loginRequestSchema.safeParse({
       email: "customer@example.com",
@@ -57,6 +85,7 @@ describe("shared auth contracts and password policy", () => {
     const resetResult = passwordResetConfirmSchema.safeParse({
       token: "a".repeat(32),
       newPassword: "a very strong new synthetic passphrase 2026",
+      confirmPassword: "a very strong new synthetic passphrase 2026",
       userId: "00000000-0000-0000-0000-000000000000",
     });
     expect(resetResult.success).toBe(false);
@@ -101,5 +130,13 @@ describe("shared auth contracts and password policy", () => {
     const publicSession = toPublicSessionDto(rawSession);
     expect("tokenHash" in publicSession).toBe(false);
     expect(publicSession.mfaVerifiedAt).toBeNull();
+
+    const listItem = toPublicSessionListItemDto(
+      { ...rawSession, userAgentSummary: "Chrome / Windows" },
+      rawSession.id,
+    );
+    expect(listItem.isCurrent).toBe(true);
+    expect(listItem.userAgentSummary).toBe("Chrome / Windows");
+    expect("tokenHash" in listItem).toBe(false);
   });
 });

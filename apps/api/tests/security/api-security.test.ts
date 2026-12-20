@@ -15,6 +15,9 @@ const prodEnv = loadEnv({
   ADMIN_URL: "https://admin.stychandco.lk",
   DATABASE_URL: "postgresql://stychco_app:synthetic@db.internal:5432/stychco_prod?sslmode=require",
   MFA_ENCRYPTION_KEY: "a".repeat(64),
+  EMAIL_PROVIDER: "resend",
+  EMAIL_FROM: "stych&co <no-reply@stychandco.lk>",
+  RESEND_API_KEY: "synthetic_resend_key_placeholder",
 });
 
 describe("API HTTP security controls", () => {

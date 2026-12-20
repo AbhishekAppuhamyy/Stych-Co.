@@ -6,6 +6,10 @@ export function getSessionCookieName(context: SessionContext, isProduction: bool
   return isProduction ? `__Host-${base}` : base;
 }
 
+export function getPreAuthCsrfCookieName(isProduction: boolean): string {
+  return isProduction ? "__Host-stychco_csrf" : "stychco_csrf";
+}
+
 export function buildSessionCookieOptions(params: {
   context: SessionContext;
   isProduction: boolean;
@@ -28,6 +32,30 @@ export function buildClearSessionCookieOptions(
     httpOnly: true,
     secure: isProduction,
     sameSite: context === "ADMIN" ? "strict" : "lax",
+    path: "/",
+    expires: new Date(0),
+    maxAge: 0,
+  };
+}
+
+export function buildPreAuthCsrfCookieOptions(
+  isProduction: boolean,
+  expiresAt: Date,
+): CookieOptions {
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax",
+    path: "/",
+    expires: expiresAt,
+  };
+}
+
+export function buildClearPreAuthCsrfCookieOptions(isProduction: boolean): CookieOptions {
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: "lax",
     path: "/",
     expires: new Date(0),
     maxAge: 0,

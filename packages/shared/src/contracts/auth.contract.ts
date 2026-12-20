@@ -20,6 +20,7 @@ export const AUTH_ERROR_CODES = {
   EMAIL_NOT_VERIFIED: "EMAIL_NOT_VERIFIED",
   SESSION_EXPIRED: "SESSION_EXPIRED",
   SESSION_REVOKED: "SESSION_REVOKED",
+  REAUTHENTICATION_REQUIRED: "REAUTHENTICATION_REQUIRED",
   MFA_REQUIRED: "MFA_REQUIRED",
   MFA_INVALID_CODE: "MFA_INVALID_CODE",
   TOKEN_INVALID_OR_EXPIRED: "TOKEN_INVALID_OR_EXPIRED",
@@ -46,6 +47,28 @@ export interface PublicSessionDto {
   createdAt: string;
   lastSeenAt: string;
   expiresAt: string;
+}
+
+export interface PublicSessionListItemDto extends PublicSessionDto {
+  isCurrent: boolean;
+  userAgentSummary: string | null;
+}
+
+export interface AuthCsrfData {
+  csrfToken: string;
+}
+
+export interface AuthMessageData {
+  message: string;
+}
+
+export interface AuthSessionData {
+  user: PublicUserDto;
+  session: PublicSessionDto;
+}
+
+export interface AuthSessionListData {
+  sessions: PublicSessionListItemDto[];
 }
 
 /**
@@ -97,5 +120,25 @@ export function toPublicSessionDto(input: {
     lastSeenAt:
       input.lastSeenAt instanceof Date ? input.lastSeenAt.toISOString() : input.lastSeenAt,
     expiresAt: input.expiresAt instanceof Date ? input.expiresAt.toISOString() : input.expiresAt,
+  };
+}
+
+export function toPublicSessionListItemDto(
+  input: {
+    id: string;
+    context: SessionContext;
+    authenticationLevel: AuthenticationLevel;
+    mfaVerifiedAt: Date | string | null;
+    createdAt: Date | string;
+    lastSeenAt: Date | string;
+    expiresAt: Date | string;
+    userAgentSummary?: string | null;
+  },
+  currentSessionId: string,
+): PublicSessionListItemDto {
+  return {
+    ...toPublicSessionDto(input),
+    isCurrent: input.id === currentSessionId,
+    userAgentSummary: input.userAgentSummary ?? null,
   };
 }

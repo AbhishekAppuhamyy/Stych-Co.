@@ -27,6 +27,9 @@ describe("API environment configuration validation", () => {
       ADMIN_SESSION_ABSOLUTE_HOURS: 8,
       EMAIL_VERIFICATION_TTL_HOURS: 24,
       PASSWORD_RESET_TTL_MINUTES: 30,
+      EMAIL_PROVIDER: "local",
+      EMAIL_FROM: "stych&co <no-reply@stychandco.lk>",
+      RESEND_API_KEY: undefined,
     });
   });
 
@@ -40,6 +43,9 @@ describe("API environment configuration validation", () => {
       DATABASE_URL:
         "postgresql://stychco_app:synthetic_pass@db.internal:5432/stychco_prod?sslmode=require",
       MFA_ENCRYPTION_KEY: "a".repeat(64),
+      EMAIL_PROVIDER: "resend",
+      EMAIL_FROM: "stych&co <no-reply@stychandco.lk>",
+      RESEND_API_KEY: "synthetic_resend_key_placeholder",
     });
 
     expect(config).toMatchObject({
@@ -194,5 +200,29 @@ describe("API environment configuration validation", () => {
     expect(caught).toBeInstanceOf(EnvValidationError);
     expect((caught as Error).message).toContain("MFA_ENCRYPTION_KEY");
     expect((caught as Error).message).not.toContain("SYNTHETIC_BAD_MFA_KEY_VALUE_1234");
+  });
+
+  it("rejects development email providers in production and requires RESEND_API_KEY when EMAIL_PROVIDER=resend", () => {
+    expect(() =>
+      loadEnv({
+        NODE_ENV: "production",
+        HOST: "0.0.0.0",
+        PORT: "8080",
+        STOREFRONT_URL: "https://stychandco.lk",
+        ADMIN_URL: "https://admin.stychandco.lk",
+        DATABASE_URL:
+          "postgresql://stychco_app:synthetic_pass@db.internal:5432/stychco_prod?sslmode=require",
+        MFA_ENCRYPTION_KEY: "a".repeat(64),
+        EMAIL_PROVIDER: "local",
+        EMAIL_FROM: "stych&co <no-reply@stychandco.lk>",
+      }),
+    ).toThrow(EnvValidationError);
+
+    expect(() =>
+      loadEnv({
+        NODE_ENV: "development",
+        EMAIL_PROVIDER: "resend",
+      }),
+    ).toThrow(EnvValidationError);
   });
 });
